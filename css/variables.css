@@ -1,0 +1,106 @@
+/*
+ * Copyright © 2026 Kevin Nyongesa
+ * Author: Kevin Nyongesa
+ * Project: Attendra
+ * All Rights Reserved.
+ */
+
+:root {
+  /* Brand */
+  --color-primary: #2F5FE0;
+  --color-primary-dark: #1F3FAE;
+  --color-primary-light: #E7EDFD;
+  --color-primary-ink: #2F5FE0;
+  --color-secondary: #0FA968;
+  --color-secondary-light: #E1F7ED;
+  --color-secondary-ink: #096F44;
+  --color-day: #F5A524;
+  --color-day-light: #FDF1DC;
+  --color-day-ink: #865A13;
+  --color-night: #6C5DD3;
+  --color-night-light: #ECE9FA;
+  --color-night-ink: #5B4FB3;
+  --color-danger: #E5484D;
+  --color-danger-light: #FBE4E4;
+  --color-danger-ink: #B2383C;
+
+  /* Surfaces - light */
+  --surface: #F6F8FC;
+  --surface-elevated: #FFFFFF;
+  --surface-sunken: #EEF1F8;
+  --ink: #121620;
+  --ink-soft: #4B5468;
+  --ink-faint: #636977;
+  --border: #E2E7F1;
+  --overlay: rgba(18, 22, 32, 0.5);
+
+  /* Type */
+  --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(18, 22, 32, 0.06), 0 1px 1px rgba(18,22,32,0.04);
+  --shadow-md: 0 8px 24px -8px rgba(18, 22, 32, 0.16);
+  --shadow-lg: 0 16px 40px -12px rgba(18, 22, 32, 0.22);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+  --dur-slow: 360ms;
+
+  --nav-height: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-theme="dark"] {
+  --surface: #10151C;
+  --surface-elevated: #171E28;
+  --surface-sunken: #0B0F15;
+  --ink: #F0F3F9;
+  --ink-soft: #B7C0D1;
+  --ink-faint: #9FA6B2;
+  --border: #232B38;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --color-primary-light: #1B2A4E;
+  --color-primary-ink: #8CA7ED;
+  --color-secondary-light: #0E3327;
+  --color-secondary-ink: #43BB89;
+  --color-day-light: #3A2C0F;
+  --color-day-ink: #F5A524;
+  --color-night-light: #2A2447;
+  --color-night-ink: #988DE0;
+  --color-danger-light: #3A1B1C;
+  --color-danger-ink: #EA6C70;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --surface: #10151C;
+    --surface-elevated: #171E28;
+    --surface-sunken: #0B0F15;
+    --ink: #F0F3F9;
+    --ink-soft: #B7C0D1;
+    --ink-faint: #9FA6B2;
+    --border: #232B38;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --color-primary-light: #1B2A4E;
+    --color-primary-ink: #8CA7ED;
+    --color-secondary-light: #0E3327;
+    --color-secondary-ink: #43BB89;
+    --color-day-light: #3A2C0F;
+    --color-day-ink: #F5A524;
+    --color-night-light: #2A2447;
+    --color-night-ink: #988DE0;
+    --color-danger-light: #3A1B1C;
+    --color-danger-ink: #EA6C70;
+  }
+}
