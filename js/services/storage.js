@@ -10,7 +10,10 @@
 const KEYS = {
   PROFILE: 'attendra:profile',
   SETTINGS: 'attendra:settings',
-  ONBOARDED: 'attendra:onboarded'
+  ONBOARDED: 'attendra:onboarded',
+  LAST_BACKUP_AT: 'attendra:lastBackupAt',
+  LAST_SEEN_BUILD: 'attendra:lastSeenBuild',
+  INSTALL_PROMPT_SHOWN: 'attendra:installPromptShown'
 };
 
 function read(key, fallback) {
@@ -36,7 +39,8 @@ export const DEFAULT_SETTINGS = {
   currency: 'KES',
   earningsEnabled: false,
   remindersEnabled: false,
-  reminderTime: '20:00'
+  reminderTime: '20:00',
+  backupReminderSnoozedUntil: null
 };
 
 export const Storage = {
@@ -67,9 +71,37 @@ export const Storage = {
     return write(KEYS.ONBOARDED, !!value);
   },
 
+  getLastBackupAt() {
+    return read(KEYS.LAST_BACKUP_AT, null);
+  },
+  markBackupDone() {
+    write(KEYS.LAST_BACKUP_AT, Date.now());
+    this.saveSettings({ backupReminderSnoozedUntil: null });
+  },
+  snoozeBackupReminder(days = 7) {
+    this.saveSettings({ backupReminderSnoozedUntil: Date.now() + days * 24 * 60 * 60 * 1000 });
+  },
+
+  getLastSeenBuild() {
+    return read(KEYS.LAST_SEEN_BUILD, null);
+  },
+  setLastSeenBuild(build) {
+    return write(KEYS.LAST_SEEN_BUILD, build);
+  },
+
+  hasSeenInstallPrompt() {
+    return read(KEYS.INSTALL_PROMPT_SHOWN, false) === true;
+  },
+  setInstallPromptShown() {
+    return write(KEYS.INSTALL_PROMPT_SHOWN, true);
+  },
+
   resetAll() {
     localStorage.removeItem(KEYS.PROFILE);
     localStorage.removeItem(KEYS.SETTINGS);
     localStorage.removeItem(KEYS.ONBOARDED);
+    localStorage.removeItem(KEYS.LAST_BACKUP_AT);
+    localStorage.removeItem(KEYS.LAST_SEEN_BUILD);
+    localStorage.removeItem(KEYS.INSTALL_PROMPT_SHOWN);
   }
 };

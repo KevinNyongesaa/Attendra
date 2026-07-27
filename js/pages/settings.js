@@ -11,6 +11,7 @@ import { Icon } from '../utils/icons.js';
 import { exportCSV, exportJSONBackup, importJSONBackup } from '../services/export.js';
 import { showToast, confirmDialog } from '../utils/toast.js';
 import { requestPermission, startReminderWatcher, stopReminderWatcher } from '../services/notifications.js';
+import { openSheet, closeSheet } from '../components/sheet.js';
 import { applyTheme } from '../app.js';
 
 export function renderSettings(root, { navigate }) {
@@ -79,6 +80,11 @@ export function renderSettings(root, { navigate }) {
 
     <div class="settings-group-title">Help</div>
     <div class="settings-list card" style="margin:0 20px;">
+      <button class="settings-item" style="width:100%;text-align:left;" id="st-report-problem">
+        <div class="settings-item__icon">${Icon.bell}</div>
+        <div class="settings-item__text"><div class="settings-item__title">Report a Problem</div><div class="settings-item__sub">Email the developer</div></div>
+        ${Icon.chevronRight}
+      </button>
       <button class="settings-item" style="width:100%;text-align:left;" id="st-onboarding">
         <div class="settings-item__icon">${Icon.info}</div>
         <div class="settings-item__text"><div class="settings-item__title">View Onboarding Again</div></div>
@@ -158,6 +164,8 @@ export function renderSettings(root, { navigate }) {
     location.reload();
   });
 
+  root.querySelector('#st-report-problem').addEventListener('click', () => openReportProblemSheet());
+
   root.querySelector('#st-onboarding').addEventListener('click', () => {
     Storage.setOnboarded(false);
     location.hash = '#/onboarding';
@@ -165,6 +173,27 @@ export function renderSettings(root, { navigate }) {
   });
 
   root.querySelector('#st-about').addEventListener('click', () => navigate('about'));
+}
+
+function openReportProblemSheet() {
+  const sheet = openSheet({
+    title: 'Report a Problem',
+    bodyHTML: `
+      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px;">Describe what happened — this opens your email app addressed to the developer.</p>
+      <div class="form-group">
+        <label for="rp-desc">What went wrong?</label>
+        <textarea id="rp-desc" rows="5" placeholder="e.g. The calendar didn't show my shift from yesterday..."></textarea>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="rp-send" style="margin-top:8px;">Send via Email</button>
+    `
+  });
+  sheet.querySelector('#rp-send').addEventListener('click', () => {
+    const desc = sheet.querySelector('#rp-desc').value.trim();
+    const subject = encodeURIComponent('Attendra — Problem Report');
+    const body = encodeURIComponent(desc || '(describe the issue here)');
+    window.location.href = `mailto:nyongesa04@gmail.com?subject=${subject}&body=${body}`;
+    closeSheet();
+  });
 }
 
 export function renderAbout(root, { navigate }) {

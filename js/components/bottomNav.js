@@ -12,6 +12,7 @@ const TABS = [
   { route: 'calendar', label: 'Calendar', icon: Icon.calendar },
   { route: 'add', label: 'Add', icon: Icon.plus, fab: true },
   { route: 'reports', label: 'Reports', icon: Icon.reports },
+  { route: 'earnings', label: 'Earnings', icon: Icon.wallet },
   { route: 'profile', label: 'Profile', icon: Icon.profile }
 ];
 

@@ -5,7 +5,7 @@
  * All Rights Reserved.
  */
 
-const CACHE_NAME = 'attendra-cache-v2';
+const CACHE_NAME = 'attendra-cache-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -20,30 +20,56 @@ const PRECACHE_URLS = [
   './js/services/storage.js',
   './js/services/export.js',
   './js/services/notifications.js',
+  './js/services/pdfReport.js',
   './js/utils/date.js',
   './js/utils/format.js',
   './js/utils/icons.js',
   './js/utils/toast.js',
   './js/utils/earnings.js',
+  './js/utils/whatsNew.js',
   './js/components/bottomNav.js',
   './js/components/sheet.js',
   './js/components/attendanceEditor.js',
+  './js/components/topBanner.js',
+  './js/components/updateBanner.js',
+  './js/components/installPrompt.js',
+  './js/components/whatsNewSheet.js',
   './js/pages/onboarding.js',
   './js/pages/profile.js',
   './js/pages/dashboard.js',
   './js/pages/calendar.js',
   './js/pages/addAttendance.js',
   './js/pages/reports.js',
+  './js/pages/earnings.js',
   './js/pages/settings.js',
   './assets/icons/favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];
 
+// External libraries (PDF generation) are cached best-effort and separately
+// from the core app shell — if the CDN is unreachable at install time, the
+// app must still install and work offline; only the PDF feature would be
+// affected until the library is successfully fetched once.
+const EXTERNAL_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() =>
+        caches.open(CACHE_NAME).then((cache) =>
+          Promise.all(EXTERNAL_URLS.map((url) =>
+            cache.add(url).catch(() => {
+              // Non-fatal: PDF export just won't work offline until this
+              // succeeds on a later, connected load.
+            })
+          ))
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -80,7 +106,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(request)
         .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
+          if (response && response.status === 200 && (response.type === 'basic' || response.type === 'cors')) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }

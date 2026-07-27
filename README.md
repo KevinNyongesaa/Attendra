@@ -11,15 +11,18 @@ Built with plain HTML5, CSS3, and vanilla JavaScript (ES modules). No frameworks
 ## Features
 
 - **Onboarding** — a short first-launch walkthrough, revisitable any time from Settings.
-- **Profile** — name, occupation, company, location, currency, and an optional earnings section (monthly salary, daily/hourly/overtime rate).
-- **Dashboard** — a punch-card style "today" summary, days worked/absent, hours worked, day/night shift split, attendance streak, a monthly heatmap, and recent activity.
-- **Attendance logging** — tap any day to mark Reported or Not Reported. If reported, choose Day or Night shift, set start/end time and an optional break; hours worked are calculated automatically. Optionally mark the day as overtime (whole day, or a specific number of hours) — see Overtime below. Add free-text or preset notes (overtime, left early, training, meeting, and more). Fully editable after the fact.
+- **Install prompt** — a custom "Install Attendra?" dialog appears once, the first time your browser signals the app can be installed (Chromium-based browsers only).
+- **Profile** — name, occupation, company, location, currency, Day/Night shift templates (default times used to auto-fill attendance logging), and an optional earnings section (monthly salary, daily/hourly/overtime rate, monthly overtime threshold).
+- **Dashboard** — a punch-card style "today" summary, days worked/absent, hours worked, day/night shift split, attendance streak, a monthly heatmap, recent activity, and a backup reminder when it's overdue.
+- **Attendance logging** — tap any day to mark Reported or Not Reported. If reported, pick Day or Night from template-driven shift cards (auto-fills start/end/break, still fully editable), or mark the day as overtime (whole day, or a specific number of hours) — see Overtime below. Add free-text or preset notes. Fully editable after the fact, with an Undo option on delete.
 - **Calendar** — a full monthly grid, color-coded by day shift, night shift, absence, today, and future dates.
-- **Reports** — weekly, monthly, and yearly summaries: total hours, attendance percentage, average daily hours, shift breakdown, and (optionally) estimated earnings. Includes a search and filter tool across your full history.
-- **Export & Backup** — export to CSV for spreadsheets, or a full JSON backup you can re-import later (or on another device).
+- **Reports** — weekly, monthly, and yearly summaries: total hours, attendance percentage, average daily hours, shift breakdown, and (optionally) estimated earnings. Includes a search and filter tool, and a polished PDF export for any period you choose.
+- **Earnings & Overtime** — a dedicated, month-browsable tab with a detailed regular/overtime pay breakdown, a progress bar toward your monthly auto-overtime threshold, and a list of every day that contributed overtime, split by manually-marked vs. automatically-detected.
+- **Export & Backup** — export to CSV for spreadsheets, a full JSON backup you can re-import later (or on another device), or a polished PDF report (weekly/monthly/yearly, any period you pick) with a branded header, stats, a native chart, shift breakdown, earnings, a full daily record table, and a copyright footer on every page.
 - **Reminders** — an optional daily notification if you haven't logged attendance yet that day.
 - **Themes** — light, dark, or match system, remembered across sessions.
-- **Installable PWA** — works fully offline once installed, with a custom splash screen and app icon.
+- **Report a Problem** — in Settings, composes an email to the developer with a description of the issue.
+- **Installable PWA** — works fully offline once installed, with a custom splash screen, app icon, and an update banner when a new version is ready.
 
 ---
 
@@ -44,11 +47,16 @@ attendra/
 │   │   ├── db.js          # IndexedDB wrapper for attendance records
 │   │   ├── storage.js     # localStorage wrapper for profile & settings
 │   │   ├── export.js      # CSV / JSON backup export & import
+│   │   ├── pdfReport.js   # native PDF report generation (jsPDF)
 │   │   └── notifications.js
 │   ├── components/
 │   │   ├── bottomNav.js
 │   │   ├── sheet.js
-│   │   └── attendanceEditor.js
+│   │   ├── attendanceEditor.js
+│   │   ├── topBanner.js       # reusable dismissible top banner
+│   │   ├── updateBanner.js    # service worker update detection
+│   │   ├── installPrompt.js   # custom "Install Attendra?" dialog
+│   │   └── whatsNewSheet.js   # post-update feature highlights
 │   ├── pages/
 │   │   ├── onboarding.js
 │   │   ├── profile.js
@@ -56,9 +64,10 @@ attendra/
 │   │   ├── calendar.js
 │   │   ├── addAttendance.js
 │   │   ├── reports.js
+│   │   ├── earnings.js    # detailed Earnings & Overtime tab
 │   │   └── settings.js
 │   └── utils/
-│       ├── date.js, format.js, icons.js, toast.js
+│       ├── date.js, format.js, icons.js, toast.js, earnings.js, whatsNew.js
 ├── README.md
 ├── CHANGELOG.md
 └── LICENSE

@@ -14,6 +14,8 @@ import { formatHours, formatMoney, formatDateShort } from '../utils/format.js';
 import { showToast } from '../utils/toast.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
 import { computeEarnings, recordOvertimeHours, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
+import { openSheet, closeSheet } from '../components/sheet.js';
+import { buildReportPDF, isPdfLibraryAvailable } from '../services/pdfReport.js';
 
 let period = 'weekly';
 let searchQuery = '';
@@ -32,7 +34,7 @@ function paint(root, records) {
   const monthlyThreshold = (profile.earnings && profile.earnings.monthlyOvertimeThreshold) || DEFAULT_MONTHLY_THRESHOLD;
   const data = computePeriod(period, records);
   const earnings = profile.earningsEnabled && profile.earnings
-    ? computeEarnings(data.relevantRecords, profile.earnings, monthlyThreshold, period !== 'weekly')
+    ? computeEarnings(data.relevantRecords, records, profile.earnings, monthlyThreshold, period !== 'weekly')
     : null;
 
   root.innerHTML = `
@@ -89,7 +91,8 @@ function paint(root, records) {
       <div class="section__head"><h2>Estimated Earnings</h2></div>
       <div class="card">
         <div class="stat-card__value" style="font-size:26px;">${formatMoney(earnings.totalPay, profile.currency || settings.currency)}</div>
-        ${earnings.overtimePay ? `
+        ${earnings.overtimeHours && !earnings.overtimeRateSet ? `<div class="stat-card__label">Gross — exclusive of overtime</div>` : ''}
+        ${earnings.overtimeRateSet && earnings.overtimePay ? `
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:13px;color:var(--ink-soft);">Regular · ${formatHours(earnings.regularHours)}</span>
           <b class="mono">${formatMoney(earnings.regularPay, profile.currency || settings.currency)}</b>
@@ -98,9 +101,9 @@ function paint(root, records) {
           <span style="font-size:13px;color:var(--ink-soft);">Overtime · ${formatHours(earnings.overtimeHours)}</span>
           <b class="mono">${formatMoney(earnings.overtimePay, profile.currency || settings.currency)}</b>
         </div>` : ''}
-        ${earnings.pendingOvertimeHours ? `
+        ${!earnings.overtimeRateSet && earnings.overtimeHours ? `
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <p style="color:var(--ink-faint);font-size:12px;">${formatHours(earnings.pendingOvertimeHours)} marked overtime is pending until ${earnings.monthlyThreshold} regular hours are reached in its month.</p>
+          <p style="color:var(--ink-faint);font-size:12px;">${formatHours(earnings.overtimeHours)} of this period is overtime, but no Overtime Rate is set — the total above excludes it. Add an Overtime Rate in Profile to include it.</p>
         </div>` : ''}
       </div>
     </div>` : ''}
@@ -111,6 +114,7 @@ function paint(root, records) {
         <button class="btn btn-secondary btn-block" id="rp-csv">Export CSV</button>
         <button class="btn btn-secondary btn-block" id="rp-json">Backup JSON</button>
       </div>
+      <button class="btn btn-primary btn-block" id="rp-pdf" style="margin-top:10px;">Export PDF Report</button>
     </div>
 
     <div class="section" style="padding-bottom:24px;">
@@ -136,6 +140,7 @@ function paint(root, records) {
   root.querySelector('#rp-csv').addEventListener('click', async () => { await exportCSV(); showToast('CSV exported'); });
   root.querySelector('#rp-json').addEventListener('click', async () => { await exportJSONBackup(); showToast('Backup downloaded'); });
   root.querySelector('#rp-export').addEventListener('click', async () => { await exportJSONBackup(); showToast('Backup downloaded'); });
+  root.querySelector('#rp-pdf').addEventListener('click', () => openPdfPeriodPicker(records, profile, settings, monthlyThreshold));
 
   const resultsEl = root.querySelector('#rp-results');
   root.querySelector('#rp-search').addEventListener('input', (e) => {
@@ -162,6 +167,93 @@ function wireResultClicks(resultsEl, root, records) {
 function chip(value, active, group, label) {
   const isActive = value === active;
   return `<button type="button" class="chip ${isActive ? 'is-active' : ''}" data-chip data-chip-group="${group}" data-chip-value="${value}">${label}</button>`;
+}
+
+function openPdfPeriodPicker(records, profile, settings, monthlyThreshold) {
+  const today = todayISO();
+  let pdfKind = period;
+
+  function fieldHTML() {
+    if (pdfKind === 'monthly') {
+      return `<div class="form-group"><label for="pdf-month">Month</label><input type="month" id="pdf-month" max="${today.slice(0, 7)}" value="${today.slice(0, 7)}"></div>`;
+    }
+    if (pdfKind === 'yearly') {
+      const currentYear = Number(today.slice(0, 4));
+      const options = Array.from({ length: 5 }, (_, i) => currentYear - i);
+      return `<div class="form-group"><label for="pdf-year">Year</label><select id="pdf-year">${options.map((y) => `<option value="${y}">${y}</option>`).join('')}</select></div>`;
+    }
+    return `<div class="form-group"><label for="pdf-week-date">Any day in the week</label><input type="date" id="pdf-week-date" max="${today}" value="${today}"></div>`;
+  }
+
+  const sheet = openSheet({
+    title: 'Export PDF Report',
+    bodyHTML: `
+      <div class="form-group">
+        <label>Report Type</label>
+        <div class="segmented" data-field="pdf-kind">
+          <button type="button" data-value="weekly" class="${pdfKind === 'weekly' ? 'is-active' : ''}">Weekly</button>
+          <button type="button" data-value="monthly" class="${pdfKind === 'monthly' ? 'is-active' : ''}">Monthly</button>
+          <button type="button" data-value="yearly" class="${pdfKind === 'yearly' ? 'is-active' : ''}">Yearly</button>
+        </div>
+      </div>
+      <div id="pdf-field">${fieldHTML()}</div>
+      <button type="button" class="btn btn-primary btn-block" id="pdf-generate" style="margin-top:8px;">Generate PDF</button>
+    `
+  });
+
+  const body = sheet.querySelector('.sheet__body');
+  const fieldContainer = body.querySelector('#pdf-field');
+
+  body.querySelectorAll('[data-field="pdf-kind"] button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pdfKind = btn.dataset.value;
+      body.querySelectorAll('[data-field="pdf-kind"] button').forEach((b) => b.classList.toggle('is-active', b === btn));
+      fieldContainer.innerHTML = fieldHTML();
+    });
+  });
+
+  body.querySelector('#pdf-generate').addEventListener('click', () => {
+    if (!isPdfLibraryAvailable()) {
+      showToast('PDF export needs an internet connection the first time it\u2019s used');
+      return;
+    }
+    let anchorISO = today;
+    let periodInfo;
+    if (pdfKind === 'monthly') {
+      const val = body.querySelector('#pdf-month').value;
+      if (!val) { showToast('Choose a month'); return; }
+      const [y, m] = val.split('-').map(Number);
+      anchorISO = `${val}-01`;
+      periodInfo = { kind: 'monthly', monthName: MONTH_NAMES[m - 1], year: y };
+    } else if (pdfKind === 'yearly') {
+      const y = Number(body.querySelector('#pdf-year').value);
+      anchorISO = `${y}-01-01`;
+      periodInfo = { kind: 'yearly', year: y };
+    } else {
+      const val = body.querySelector('#pdf-week-date').value;
+      if (!val) { showToast('Choose a date'); return; }
+      anchorISO = val;
+      periodInfo = { kind: 'weekly', weekStart: weekOf(val)[0] };
+    }
+
+    const data = computePeriod(pdfKind, records, anchorISO);
+    const earnings = profile.earningsEnabled && profile.earnings
+      ? computeEarnings(data.relevantRecords, records, profile.earnings, monthlyThreshold, pdfKind !== 'weekly')
+      : null;
+
+    const map = new Map(records.map((r) => [r.date, r]));
+    const dayRows = data.dates.map((date) => ({ date, record: map.get(date) || null }));
+
+    try {
+      const doc = buildReportPDF({ periodInfo, data, earnings, profile, settings, dayRows });
+      const filename = `attendra-${pdfKind}-report-${anchorISO}.pdf`;
+      doc.save(filename);
+      closeSheet();
+      showToast('PDF report downloaded');
+    } catch (err) {
+      showToast(err.message || 'Could not generate PDF');
+    }
+  });
 }
 
 function searchResultsHTML(records) {
@@ -195,20 +287,21 @@ function searchResultsHTML(records) {
   }).join('');
 }
 
-function computePeriod(kind, records) {
+export function computePeriod(kind, records, anchorISO) {
   const map = new Map(records.map((r) => [r.date, r]));
   const today = todayISO();
+  const anchor = anchorISO || today;
   let dates = [];
   let bars = [];
 
   if (kind === 'weekly') {
-    dates = weekOf(today);
+    dates = weekOf(anchor);
     bars = dates.map((iso, i) => {
       const r = map.get(iso);
       return { label: DOW_SHORT[i], hours: r?.hoursWorked || 0 };
     });
   } else if (kind === 'monthly') {
-    const [y, m] = today.split('-').map(Number);
+    const [y, m] = anchor.split('-').map(Number);
     const total = daysInMonth(y, m - 1);
     dates = Array.from({ length: total }, (_, i) => `${y}-${String(m).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
     // condense to weekly buckets for the bar chart (max ~5 bars)
@@ -219,11 +312,15 @@ function computePeriod(kind, records) {
       hours: w.reduce((sum, iso) => sum + (map.get(iso)?.hoursWorked || 0), 0)
     }));
   } else {
-    const y = Number(today.split('-')[0]);
+    const y = Number(anchor.split('-')[0]);
     const jan1 = new Date(y, 0, 1);
+    const dec31 = new Date(y, 11, 31);
     const todayDate = parseISODate(today);
+    // Cap at Dec 31 for a fully-past year, or at today for the current
+    // (partial-so-far) year — whichever is earlier.
+    const endDate = dec31 < todayDate ? dec31 : todayDate;
     dates = [];
-    for (let d = new Date(jan1); d <= todayDate; d.setDate(d.getDate() + 1)) {
+    for (let d = new Date(jan1); d <= endDate; d.setDate(d.getDate() + 1)) {
       dates.push(toISODate(d));
     }
     bars = MONTH_NAMES.map((name, i) => {
@@ -251,5 +348,5 @@ function computePeriod(kind, records) {
   const dayShifts = relevantRecords.filter((r) => r.reported && r.shift === 'day').length;
   const nightShifts = relevantRecords.filter((r) => r.reported && r.shift === 'night').length;
 
-  return { totalHours, overtimeHours, attendancePct, avgDailyHours, daysWorked, totalDays, dayShifts, nightShifts, bars, relevantRecords };
+  return { totalHours, overtimeHours, attendancePct, avgDailyHours, daysWorked, totalDays, dayShifts, nightShifts, bars, relevantRecords, dates: elapsedDates };
 }

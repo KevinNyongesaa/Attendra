@@ -45,13 +45,13 @@ export async function exportJSONBackup() {
   const records = await AttendanceDB.getAll();
   const payload = {
     app: 'Attendra',
-    version: '1.0.0',
     exportedAt: new Date().toISOString(),
     profile: Storage.getProfile(),
     settings: Storage.getSettings(),
     attendance: records
   };
   download(`attendra-backup-${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  Storage.markBackupDone();
 }
 
 export function importJSONBackup(file) {

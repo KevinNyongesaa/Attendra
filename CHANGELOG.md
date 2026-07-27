@@ -1,6 +1,40 @@
 # Changelog
 
-All notable changes to Attendra are documented in this file.
+All notable changes to Attendra are documented in this file. Note: starting with this release, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
+
+## v1.5.0 (displayed in-app as 1.2.0)
+
+### Added
+- **Backup reminder.** A dismissible Dashboard card nudges you to back up if you never have, or it's been 30+ days since your last JSON export. "Remind me later" snoozes it for a week.
+- **Undo on delete.** Deleting an attendance record now shows a 6-second "Undo" toast instead of being immediately final.
+- **Update banner.** When a new version has installed in the background, a "New version ready — Refresh" banner appears instead of the update happening silently.
+- **What's New sheet.** After an update, a short sheet highlights what changed since you last opened the app (skipped on first-ever launch).
+- **Install prompt.** The first time the browser signals the app is installable, a custom "Install Attendra?" dialog appears once (Chromium-based browsers only — Safari/iOS doesn't expose this capability).
+- **Shift Templates.** Profile now has a Shift Templates section (next to Earnings) for default Day/Night start/end/break times. The attendance form's shift picker is now a pair of cards showing each template's times; selecting one auto-fills the time fields (still fully editable), with a direct link back to the templates section in Profile.
+- **Earnings & Overtime tab.** New 6th bottom-nav tab with a month-browsable, detailed breakdown: total/regular/overtime pay, a progress bar toward the monthly auto-overtime threshold, manually-marked vs. automatically-detected overtime hours, and a list of every day that contributed overtime (tap to edit).
+- **Report a Problem.** New Settings entry opens a short in-app form that composes an email to nyongesa04@gmail.com via mailto.
+- Responsive pass for a wider range of screen sizes: narrow phones (≤380px) get tighter bottom-nav spacing for the now-6-tab layout, short-height landscape phones get a shorter nav bar and capped sheet height.
+
+### Fixed
+- **Significant pre-existing bug:** none of the icon-container classes (`.icon-btn`, `.settings-item__icon`, `.stat-card__icon`, `.list-item__icon`, and others) actually constrained the size of the inline SVG icons inside them. Any icon without a specific per-component sizing rule would have rendered at the browser's ~300×150px default replaced-element size instead of fitting its container — a significant, app-wide visual bug. Fixed with a global default SVG size plus targeted overrides for the handful of contexts (badges, pills, the punchcard) that needed something smaller than the default.
+- Toast messages now support an optional action button (used by Undo) while remaining backward compatible with plain string calls.
+
+## v1.4.0
+
+### Added — PDF report export
+- Reports now has an **Export PDF Report** button that opens a period picker (Weekly / Monthly / Yearly, independent of whichever tab is open) with a matching date picker, then generates a polished PDF containing: an Attendra-branded header, summary stats, a native hours-breakdown chart, shift breakdown, an estimated-earnings section (matching the "exclusive of overtime" note when applicable), and a full day-by-day record table — including unlogged days — with automatic multi-page pagination. Every page carries a "© 2026 Kevin Nyongesa. All Rights Reserved." footer and page numbers.
+- PDF generation uses jsPDF + jspdf-autotable, loaded via CDN and cached by the service worker for offline use after the first successful load; if unavailable (e.g. never connected once), the app shows a clear message rather than failing silently, and the rest of the app is unaffected since the app shell now caches independently of the PDF library.
+
+### Fixed
+- The Reports "Yearly" view (and any yearly PDF export for the current year) was incorrectly computing its date range through December 31st instead of stopping at today, which would have inflated the denominator used for the attendance-percentage calculation. Fixed to correctly cap at today for the current year and at December 31st for any fully-completed past year.
+- Removed two unused imports found during this pass (`formatTime12` in the new PDF service, `parseISODate` in Add Attendance) as general cleanup.
+
+## v1.3.0
+
+### Changed — Overtime detection now automatic + manual, and pay is never guessed
+- **Automatic overtime detection.** Once cumulative hours worked in a calendar month (in date order) pass your Monthly Overtime Threshold, any further hours — even ones you never manually marked — are automatically treated as overtime. Manually-marked overtime (whole day / some hours) is still always paid as overtime immediately, regardless of where it falls in the month.
+- **No assumed overtime multiplier.** Previously, an unset Overtime Rate defaulted to 1.5× the Hourly Rate. It no longer does — if no Overtime Rate is set, overtime hours are still tracked and shown, but gross earnings are reported exclusive of overtime, with a note explaining why, rather than guessing at a rate you never agreed to.
+- Reports' weekly/yearly views now use full attendance history internally to correctly detect auto-overtime even when only viewing a sub-range of a month (e.g. a week that's already past the monthly threshold from earlier weeks).
 
 ## v1.2.0
 

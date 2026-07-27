@@ -15,6 +15,9 @@ const CURRENCIES = ['KES', 'USD', 'EUR', 'GBP', 'NGN', 'ZAR', 'UGX', 'TZS', 'INR
 function profileForm(profile) {
   const p = profile || {};
   const earnings = p.earnings || {};
+  const templates = p.shiftTemplates || {};
+  const day = templates.day || { startTime: '08:00', endTime: '17:00', breakMinutes: 30 };
+  const night = templates.night || { startTime: '20:00', endTime: '06:00', breakMinutes: 30 };
   return `
     <div class="form-page">
       <div class="form-group">
@@ -40,7 +43,56 @@ function profileForm(profile) {
         </select>
       </div>
 
-      <div class="card" style="margin:20px 0 0;">
+      <div class="card" id="pf-shift-templates-section" style="margin:20px 0 0;">
+        <div class="card-row">
+          <div>
+            <h3>Shift Templates</h3>
+            <p style="color:var(--ink-faint);font-size:12.5px;margin-top:2px;">Set default times so logging a shift is one tap.</p>
+          </div>
+          <span class="settings-item__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.sun}</span>
+        </div>
+        <div style="margin-top:16px;">
+          <div class="card-row" style="margin-bottom:8px;">
+            <span style="font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;">☀️ Day Shift</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pf-day-start">Start</label>
+              <input id="pf-day-start" type="time" value="${day.startTime}">
+            </div>
+            <div class="form-group">
+              <label for="pf-day-end">End</label>
+              <input id="pf-day-end" type="time" value="${day.endTime}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="pf-day-break">Break (minutes)</label>
+            <input id="pf-day-break" type="number" min="0" step="5" value="${day.breakMinutes}">
+          </div>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+          <div class="card-row" style="margin-bottom:8px;">
+            <span style="font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;">🌙 Night Shift</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pf-night-start">Start</label>
+              <input id="pf-night-start" type="time" value="${night.startTime}">
+            </div>
+            <div class="form-group">
+              <label for="pf-night-end">End</label>
+              <input id="pf-night-end" type="time" value="${night.endTime}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="pf-night-break">Break (minutes)</label>
+            <input id="pf-night-break" type="number" min="0" step="5" value="${night.breakMinutes}">
+          </div>
+        </div>
+        <p style="color:var(--ink-faint);font-size:12px;margin-top:4px;">These fill in automatically when you pick a shift while logging attendance — you can still adjust the times for any individual day.</p>
+      </div>
+
+      <div class="card" style="margin:14px 0 0;">
         <div class="card-row">
           <div>
             <h3>Track Earnings</h3>
@@ -76,7 +128,7 @@ function profileForm(profile) {
           <div class="form-group">
             <label for="pf-ot-threshold">Monthly Overtime Threshold (hours)</label>
             <input id="pf-ot-threshold" type="number" min="1" step="1" value="${earnings.monthlyOvertimeThreshold || 208}">
-            <p style="color:var(--ink-faint);font-size:12px;margin-top:6px;">You must complete this many regular hours in a calendar month before hours you've marked as overtime are paid at your Overtime Rate. Resets on the 1st of each month. Leave Overtime Rate blank to default to 1.5× your hourly rate.</p>
+            <p style="color:var(--ink-faint);font-size:12px;margin-top:6px;">You must complete this many regular hours in a calendar month before hours you've marked as overtime are paid at your Overtime Rate. Resets on the 1st of each month. Leave Overtime Rate blank — gross earnings will simply exclude overtime.</p>
           </div>
         </div>
       </div>
@@ -106,6 +158,18 @@ function wireForm(root, { onDone }) {
       company: root.querySelector('#pf-company').value.trim(),
       location: root.querySelector('#pf-location').value.trim(),
       currency: root.querySelector('#pf-currency').value,
+      shiftTemplates: {
+        day: {
+          startTime: root.querySelector('#pf-day-start').value || '08:00',
+          endTime: root.querySelector('#pf-day-end').value || '17:00',
+          breakMinutes: Number(root.querySelector('#pf-day-break').value) || 0
+        },
+        night: {
+          startTime: root.querySelector('#pf-night-start').value || '20:00',
+          endTime: root.querySelector('#pf-night-end').value || '06:00',
+          breakMinutes: Number(root.querySelector('#pf-night-break').value) || 0
+        }
+      },
       earningsEnabled: toggle.checked,
       earnings: {
         monthlySalary: Number(root.querySelector('#pf-monthly').value) || 0,
@@ -172,7 +236,7 @@ export function renderProfilePage(root, { navigate }) {
   root.querySelector('#pf-edit-btn').addEventListener('click', () => navigate('profile-edit'));
 }
 
-export function renderProfileEdit(root, { navigate }) {
+export function renderProfileEdit(root, { navigate, focus }) {
   const profile = Storage.getProfile();
   root.innerHTML = `
     <div class="topbar">
@@ -183,4 +247,16 @@ export function renderProfileEdit(root, { navigate }) {
     ${profileForm(profile)}`;
   root.querySelector('#pf-back').addEventListener('click', () => navigate('profile'));
   wireForm(root, { onDone: () => navigate('profile') });
+
+  if (focus === 'shift-templates') {
+    const section = root.querySelector('#pf-shift-templates-section');
+    if (section) {
+      setTimeout(() => {
+        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        section.style.transition = 'box-shadow 0.3s ease';
+        section.style.boxShadow = '0 0 0 2px var(--color-primary)';
+        setTimeout(() => { section.style.boxShadow = ''; }, 1800);
+      }, 150);
+    }
+  }
 }

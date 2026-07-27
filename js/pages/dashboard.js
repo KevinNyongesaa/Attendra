@@ -12,6 +12,8 @@ import { todayISO, isToday, isFuture, buildMonthGrid, DOW_SHORT, parseISODate } 
 import { formatDateLong, formatHours, formatMoney, formatTime12, formatDateShort } from '../utils/format.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
 import { recordOvertimeHours, computeEarnings, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
+import { exportJSONBackup } from '../services/export.js';
+import { showToast } from '../utils/toast.js';
 
 export async function renderDashboard(root, { navigate }) {
   const profile = Storage.getProfile() || {};
@@ -86,6 +88,16 @@ function toKey(d) {
   return `${y}-${m}-${day}`;
 }
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+function shouldShowBackupReminder(allRecords) {
+  const settings = Storage.getSettings();
+  if (settings.backupReminderSnoozedUntil && Date.now() < settings.backupReminderSnoozedUntil) return false;
+  const lastBackup = Storage.getLastBackupAt();
+  if (!lastBackup) return allRecords.length >= 5;
+  return (Date.now() - lastBackup) > THIRTY_DAYS_MS;
+}
+
 function heatmapHTML(map, today) {
   const [y, m] = today.split('-').map(Number);
   const grid = buildMonthGrid(y, m - 1);
@@ -104,7 +116,7 @@ function heatmapHTML(map, today) {
   return `<div class="heatmap">${dowRow}${cells}</div>`;
 }
 
-function contentHTML({ profile, firstName, today, todayRecord, stats, recent, settings, monthlyThreshold }) {
+function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords, recent, settings, monthlyThreshold }) {
   const punchStatus = !todayRecord
     ? { label: 'Not logged yet', sub: 'Tap to log today\u2019s attendance' }
     : todayRecord.reported
@@ -112,7 +124,7 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, recent, se
       : { label: 'Marked Absent', sub: todayRecord.notes || 'No notes added' };
 
   const earnings = profile.earningsEnabled && profile.earnings
-    ? computeEarnings(stats.monthRecords, profile.earnings, monthlyThreshold, true)
+    ? computeEarnings(stats.monthRecords, allRecords, profile.earnings, monthlyThreshold, true)
     : null;
 
   return `
@@ -131,7 +143,7 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, recent, se
       </div>
       <div class="punchcard__stub">
         <span style="font-size:12.5px;opacity:.85;">${punchStatus.sub}</span>
-        <span class="mono" style="font-size:12px;opacity:.85;">${Icon.chevronRight}</span>
+        <span class="mono punchcard__chevron" style="opacity:.85;">${Icon.chevronRight}</span>
       </div>
     </div>
 
@@ -141,6 +153,21 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, recent, se
       <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-primary-light);color:var(--color-primary-ink);">${Icon.clock}</div><div class="stat-card__value">${formatHours(stats.totalHours)}</div><div class="stat-card__label">Hours This Month</div></div>
       <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div><div class="stat-card__value">${formatHours(stats.overtimeHours)}</div><div class="stat-card__label">Overtime This Month</div></div>
     </div>
+
+    ${shouldShowBackupReminder(allRecords) ? `
+    <div class="section">
+      <div class="card reminder-card">
+        <button class="icon-btn reminder-card__dismiss" id="dash-backup-dismiss" aria-label="Dismiss">${Icon.x}</button>
+        <div class="card-row" style="align-items:flex-start;">
+          <div class="settings-item__icon" style="background:var(--color-day-light);color:var(--color-day-ink);flex-shrink:0;">${Icon.download}</div>
+          <div style="padding-right:24px;">
+            <h3 style="font-size:14px;">Back up your data</h3>
+            <p style="color:var(--ink-faint);font-size:12.5px;margin-top:2px;">Your records live only on this device. A quick backup keeps them safe.</p>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" id="dash-backup-now" style="margin-top:14px;">Back Up Now</button>
+      </div>
+    </div>` : ''}
 
     <div class="section">
       <div class="section__head"><h2>Shift Split</h2></div>
@@ -155,8 +182,8 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, recent, se
       <div class="section__head"><h2>Estimated Earnings</h2></div>
       <div class="card">
         <div class="stat-card__value" style="font-size:26px;">${formatMoney(earnings.totalPay, profile.currency || settings.currency)}</div>
-        <div class="stat-card__label">This month, based on your saved rates</div>
-        ${earnings.overtimePay ? `
+        <div class="stat-card__label">${earnings.overtimeHours && !earnings.overtimeRateSet ? 'This month, gross — exclusive of overtime' : 'This month, based on your saved rates'}</div>
+        ${earnings.overtimeRateSet && earnings.overtimePay ? `
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:13px;color:var(--ink-soft);">Regular · ${formatHours(earnings.regularHours)}</span>
           <b class="mono">${formatMoney(earnings.regularPay, profile.currency || settings.currency)}</b>
@@ -165,14 +192,14 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, recent, se
           <span style="font-size:13px;color:var(--ink-soft);">Overtime · ${formatHours(earnings.overtimeHours)}</span>
           <b class="mono">${formatMoney(earnings.overtimePay, profile.currency || settings.currency)}</b>
         </div>` : ''}
-        ${earnings.pendingOvertimeHours ? `
+        ${!earnings.overtimeRateSet && earnings.overtimeHours ? `
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <div class="card-row">
-            <span style="font-size:12.5px;color:var(--ink-faint);">Regular hours toward overtime</span>
-            <span class="mono" style="font-size:12.5px;color:var(--ink-faint);">${formatHours(earnings.unmarkedHours)} / ${earnings.monthlyThreshold}h</span>
-          </div>
-          <p style="color:var(--ink-faint);font-size:12px;margin-top:6px;">${formatHours(earnings.pendingOvertimeHours)} marked overtime is pending — it'll be paid at your overtime rate once you reach ${earnings.monthlyThreshold} regular hours this month.</p>
+          <p style="color:var(--ink-faint);font-size:12px;">You have ${formatHours(earnings.overtimeHours)} of overtime this month, but no Overtime Rate is set — the total above is gross earnings exclusive of overtime. Add an Overtime Rate in Profile to include it.</p>
         </div>` : ''}
+        <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <span style="font-size:12.5px;color:var(--ink-faint);">Hours worked toward auto-overtime</span>
+          <span class="mono" style="font-size:12.5px;color:var(--ink-faint);">${formatHours(stats.totalHours)} / ${earnings.monthlyThreshold}h</span>
+        </div>
       </div>
     </div>` : ''}
 
@@ -218,4 +245,20 @@ function wireEvents(root, { navigate, today, refresh }) {
   root.querySelectorAll('.list-item[data-date]').forEach((item) => {
     item.addEventListener('click', () => openAttendanceEditor(item.dataset.date, refresh));
   });
+
+  const dismissBtn = root.querySelector('#dash-backup-dismiss');
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      Storage.snoozeBackupReminder(7);
+      refresh();
+    });
+  }
+  const backupBtn = root.querySelector('#dash-backup-now');
+  if (backupBtn) {
+    backupBtn.addEventListener('click', async () => {
+      await exportJSONBackup();
+      showToast('Backup downloaded');
+      refresh();
+    });
+  }
 }

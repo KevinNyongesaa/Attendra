@@ -13,15 +13,21 @@ import { renderDashboard } from './pages/dashboard.js';
 import { renderCalendar } from './pages/calendar.js';
 import { renderAddAttendance } from './pages/addAttendance.js';
 import { renderReports } from './pages/reports.js';
+import { renderEarnings } from './pages/earnings.js';
 import { renderSettings, renderAbout } from './pages/settings.js';
 import { startReminderWatcher } from './services/notifications.js';
+import { initUpdateWatcher } from './components/updateBanner.js';
+import { initInstallPrompt, maybeShowInstallPrompt } from './components/installPrompt.js';
+import { maybeShowWhatsNew } from './components/whatsNewSheet.js';
 
 const app = document.getElementById('app');
 
 const FULL_PAGE_ROUTES = new Set(['onboarding', 'profile-setup', 'profile-edit', 'settings', 'about']);
 
-function navigate(route) {
-  location.hash = `#/${route}`;
+/** Navigate to a route, optionally with query params, e.g. navigate('profile-edit', { focus: 'shift-templates' }) */
+function navigate(route, params) {
+  const query = params ? '?' + new URLSearchParams(params).toString() : '';
+  location.hash = `#/${route}${query}`;
 }
 
 export function applyTheme() {
@@ -38,7 +44,9 @@ function hideSplash() {
 }
 
 async function router() {
-  const hash = location.hash.replace('#/', '') || '';
+  const rawHash = location.hash.replace('#/', '') || '';
+  const [hash, queryString] = rawHash.split('?');
+  const params = new URLSearchParams(queryString || '');
 
   // Gate: onboarding first, then profile creation, before any tab is reachable.
   if (!Storage.isOnboarded() && hash !== 'onboarding') {
@@ -71,11 +79,12 @@ async function router() {
       renderProfileSetup(app, { onDone: () => navigate('dashboard') });
       break;
     case 'profile-edit':
-      renderProfileEdit(app, { navigate });
+      renderProfileEdit(app, { navigate, focus: params.get('focus') });
       break;
     case 'dashboard':
       renderBottomNav('dashboard');
       renderDashboard(app, { navigate });
+      maybeShowInstallPrompt();
       break;
     case 'calendar':
       renderBottomNav('calendar');
@@ -88,6 +97,10 @@ async function router() {
     case 'reports':
       renderBottomNav('reports');
       renderReports(app, { navigate });
+      break;
+    case 'earnings':
+      renderBottomNav('earnings');
+      renderEarnings(app, { navigate });
       break;
     case 'profile':
       renderBottomNav('profile');
@@ -116,8 +129,11 @@ function init() {
     startReminderWatcher();
   }
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  initUpdateWatcher();
+  initInstallPrompt();
+
+  if (Storage.isOnboarded() && Storage.hasProfile()) {
+    maybeShowWhatsNew();
   }
 }
 

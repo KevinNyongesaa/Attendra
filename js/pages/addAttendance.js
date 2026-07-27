@@ -6,7 +6,7 @@
  */
 
 import { Icon } from '../utils/icons.js';
-import { todayISO, parseISODate, toISODate } from '../utils/date.js';
+import { todayISO, toISODate } from '../utils/date.js';
 import { formatDateLong } from '../utils/format.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
 

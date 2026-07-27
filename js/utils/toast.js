@@ -16,18 +16,48 @@ function ensureStack() {
   return stack;
 }
 
-/** Shows a short-lived toast message. type: 'default' | 'success' | 'error' */
-export function showToast(message, duration = 2400) {
+/**
+ * Shows a short-lived toast message.
+ * Call as showToast('message') or showToast('message', { duration, actionLabel, onAction }).
+ * If an actionLabel/onAction pair is given, the toast stays until the action
+ * is tapped, the duration elapses, or another toast is dismissed — tapping
+ * the action fires onAction() and dismisses immediately.
+ */
+export function showToast(message, options = 2400) {
+  const opts = typeof options === 'number' ? { duration: options } : (options || {});
+  const { duration = 2400, actionLabel, onAction } = opts;
+
   const container = ensureStack();
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = message;
-  container.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('is-visible'));
-  setTimeout(() => {
+
+  const text = document.createElement('span');
+  text.textContent = message;
+  el.appendChild(text);
+
+  let timeoutId;
+  function dismiss() {
+    clearTimeout(timeoutId);
     el.classList.remove('is-visible');
     setTimeout(() => el.remove(), 250);
-  }, duration);
+  }
+
+  if (actionLabel && onAction) {
+    el.classList.add('toast--with-action');
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'toast__action';
+    actionBtn.textContent = actionLabel;
+    actionBtn.addEventListener('click', () => {
+      onAction();
+      dismiss();
+    });
+    el.appendChild(actionBtn);
+  }
+
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('is-visible'));
+  timeoutId = setTimeout(dismiss, duration);
 }
 
 /** Simple promise-based confirmation dialog. Returns true/false. */

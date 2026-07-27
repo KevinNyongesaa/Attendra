@@ -65,6 +65,12 @@ label {
 
 a { color: var(--color-primary); text-decoration: none; }
 
+/* Defensive default: most of our icons are drawn on a 24x24 viewBox, so
+   this keeps any icon that doesn't have a more specific sizing rule (any
+   selector with a class beats this bare element selector) from falling
+   back to the browser's ~300x150 default replaced-element size. */
+svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
@@ -116,6 +122,26 @@ a { color: var(--color-primary); text-decoration: none; }
   .sheet.is-open {
     transform: translateX(-50%) translateY(0);
   }
+}
+
+/* Narrow phones (older/small Android devices, ~360px and below): the bottom
+   nav now carries 6 items, so trim padding/type size to keep every tab a
+   comfortable tap target instead of cramming or wrapping labels. */
+@media (max-width: 380px) {
+  .nav-item { padding: 6px 3px; font-size: 9.5px; gap: 3px; }
+  .nav-item svg { width: 19px; height: 19px; }
+  .nav-item--fab { width: 46px; height: 46px; margin-top: -26px; }
+  .nav-item--fab svg { width: 22px; height: 22px; }
+  .stat-grid { gap: 8px; }
+  .section, .stat-grid { padding-left: 14px; padding-right: 14px; }
+}
+
+/* Landscape phones with limited height: shrink the nav bar a bit and cap
+   sheets so they don't fight for the same vertical space as the keyboard. */
+@media (max-height: 420px) and (orientation: landscape) {
+  :root { --nav-height: 54px; }
+  .sheet { max-height: 82vh; }
+  .punchcard { padding: 14px; }
 }
 
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
