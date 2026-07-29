@@ -1,0 +1,14 @@
+<!--
+  Copyright © 2026 Kevin Nyongesa
+  Author: Kevin Nyongesa
+  Project: Attendra
+  All Rights Reserved.
+  Dark-theme variant of the master logo.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="120" fill="#12172A"/>
+  <rect x="136" y="-30" width="36" height="92" rx="18" fill="#fff"/>
+  <rect x="340" y="-30" width="36" height="92" rx="18" fill="#fff"/>
+  <path d="M256 112L133 400M256 112L379 400" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M179 299L231 333L337 266" stroke="#0FA968" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

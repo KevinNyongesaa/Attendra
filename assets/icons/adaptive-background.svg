@@ -1,0 +1,10 @@
+<!--
+  Copyright © 2026 Kevin Nyongesa
+  Author: Kevin Nyongesa
+  Project: Attendra
+  All Rights Reserved.
+  Android Adaptive Icon — background layer. Pair with adaptive-foreground.svg.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2F5FE0"/>
+</svg>

@@ -2,6 +2,15 @@
 
 All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
 
+## v1.8.0 (displayed in-app as 1.2.0) — Brand identity redesign
+
+### Changed
+- **New logo mark.** Redesigned from scratch per the v1.1 enhancement brief (Feature 4): the letter A remains instantly recognizable at first glance, with a checkmark (attendance) hidden in plain sight as the A's crossbar, and two small calendar "binder tab" notches at the top for anyone who looks closer. Flat solid color instead of the old gradient, matching the brief's request for a mark comparable in restraint to Notion/Linear/GitHub.
+- Regenerated every icon asset from the same verified geometry: `icon-192.png`, `icon-512.png`, maskable variants, plus new deliverables — `logo.svg` (master), `logo-dark.svg` (dark-theme variant), `logo-monochrome.svg` (single-color silhouette for Android 13+ themed icons or any one-color context), a compact `favicon.svg` (calendar tabs dropped — too fine to read at favicon size), and Android Adaptive Icon foreground/background layers (`adaptive-foreground.svg`/`.png`, `adaptive-background.svg`/`.png`) for future native/TWA wrapping.
+- Added a dedicated 180×180 `apple-touch-icon.png` (was previously reusing the 192px general icon).
+- Updated every in-app usage of the logo — About page, install prompt dialog, splash screen — to the new mark.
+- Verified the mark holds up at small sizes (32–48px) and confirmed via coordinate math that the maskable/adaptive safe-zone scaling doesn't clip any part of the design.
+
 ## v1.7.0 (displayed in-app as 1.2.0)
 
 ### Fixed

@@ -36,7 +36,9 @@ attendra/
 ├── service-worker.js
 ├── .nojekyll
 ├── assets/
-│   └── icons/          # SVG logo, favicon, and generated PNG app icons
+│   └── icons/          # logo.svg (master), logo-dark.svg, logo-monochrome.svg,
+│   │                   # favicon.svg, app icons, maskable icons, and Android
+│   │                   # adaptive icon layers (adaptive-foreground/-background)
 ├── css/
 │   ├── variables.css    # design tokens (color, type, shape, motion)
 │   ├── base.css         # resets + base typography

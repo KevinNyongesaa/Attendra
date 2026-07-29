@@ -1,0 +1,15 @@
+<!--
+  Copyright © 2026 Kevin Nyongesa
+  Author: Kevin Nyongesa
+  Project: Attendra
+  All Rights Reserved.
+  Single-color silhouette (no background) — recolor via CSS `color`.
+  Used for Android 13+ themed-icon monochrome layers, print, or any
+  one-color context.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="136" y="-30" width="36" height="92" rx="18" fill="currentColor"/>
+  <rect x="340" y="-30" width="36" height="92" rx="18" fill="currentColor"/>
+  <path d="M256 112L133 400M256 112L379 400" stroke="currentColor" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M179 299L231 333L337 266" stroke="currentColor" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

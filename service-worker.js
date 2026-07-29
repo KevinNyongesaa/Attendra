@@ -5,7 +5,7 @@
  * All Rights Reserved.
  */
 
-const CACHE_NAME = 'attendra-cache-v6';
+const CACHE_NAME = 'attendra-cache-v7';
 
 const PRECACHE_URLS = [
   './',
@@ -44,7 +44,8 @@ const PRECACHE_URLS = [
   './js/pages/settings.js',
   './assets/icons/favicon.svg',
   './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png'
+  './assets/icons/icon-512.png',
+  './assets/icons/apple-touch-icon.png'
 ];
 
 // External libraries (PDF generation) are cached best-effort and separately

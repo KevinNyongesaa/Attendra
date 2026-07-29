@@ -3,15 +3,10 @@
   Author: Kevin Nyongesa
   Project: Attendra
   All Rights Reserved.
+  Compact mark (calendar tabs omitted — too fine to read at favicon size).
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="48">
-      <stop offset="0" stop-color="#2F5FE0"/>
-      <stop offset="1" stop-color="#1F3FAE"/>
-    </linearGradient>
-  </defs>
-  <rect width="48" height="48" rx="11" fill="url(#g)"/>
-  <path d="M13 30l7.5-14 7.5 14M16.5 25h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="34" cy="15" r="3.6" fill="#0FA968"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="120" fill="#2F5FE0"/>
+  <path d="M256 112L133 400M256 112L379 400" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M179 299L231 333L337 266" stroke="#0FA968" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>
