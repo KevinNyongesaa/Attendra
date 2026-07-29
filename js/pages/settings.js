@@ -58,17 +58,17 @@ export function renderSettings(root, { navigate }) {
     <div class="settings-list card" style="margin:0 20px;">
       <button class="settings-item" style="width:100%;text-align:left;" id="st-export-csv">
         <div class="settings-item__icon">${Icon.download}</div>
-        <div class="settings-item__text"><div class="settings-item__title">Export as CSV</div></div>
+        <div class="settings-item__text"><div class="settings-item__title">Download Spreadsheet (CSV)</div></div>
         ${Icon.chevronRight}
       </button>
       <button class="settings-item" style="width:100%;text-align:left;" id="st-export-json">
         <div class="settings-item__icon">${Icon.download}</div>
-        <div class="settings-item__text"><div class="settings-item__title">Backup as JSON</div></div>
+        <div class="settings-item__text"><div class="settings-item__title">Download Backup</div><div class="settings-item__sub">Save a full copy of your data</div></div>
         ${Icon.chevronRight}
       </button>
       <button class="settings-item" style="width:100%;text-align:left;" id="st-import-json">
         <div class="settings-item__icon">${Icon.upload}</div>
-        <div class="settings-item__text"><div class="settings-item__title">Import Backup</div></div>
+        <div class="settings-item__text"><div class="settings-item__title">Restore Backup</div><div class="settings-item__sub">Load data from a backup file</div></div>
         ${Icon.chevronRight}
       </button>
       <input type="file" id="st-import-file" accept="application/json" class="visually-hidden">
@@ -133,7 +133,7 @@ export function renderSettings(root, { navigate }) {
     showToast('Reminder time updated');
   });
 
-  root.querySelector('#st-export-csv').addEventListener('click', async () => { await exportCSV(); showToast('CSV exported'); });
+  root.querySelector('#st-export-csv').addEventListener('click', async () => { await exportCSV(); showToast('Spreadsheet downloaded'); });
   root.querySelector('#st-export-json').addEventListener('click', async () => { await exportJSONBackup(); showToast('Backup downloaded'); });
 
   const fileInput = root.querySelector('#st-import-file');
@@ -143,9 +143,9 @@ export function renderSettings(root, { navigate }) {
     if (!file) return;
     try {
       const count = await importJSONBackup(file);
-      showToast(`Imported ${count} records`);
+      showToast(`Restored ${count} records`);
     } catch (err) {
-      showToast(err.message || 'Import failed');
+      showToast(err.message || 'Restore failed');
     }
     fileInput.value = '';
   });

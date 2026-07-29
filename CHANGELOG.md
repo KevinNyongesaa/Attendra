@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes to Attendra are documented in this file. Note: starting with this release, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
+All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
+
+## v1.6.0 (displayed in-app as 1.2.0)
+
+### Fixed
+- **Overtime stat showing 0.** Both the Dashboard's "Overtime This Month" card and the Reports page's "Overtime Hours" stat were only summing manually-marked overtime hours, completely ignoring automatically-detected overtime (hours beyond the monthly threshold that were never explicitly flagged). Anyone relying purely on auto-detection — the more common case — would see 0 even with real overtime that month. Both now use the same correct manual+auto calculation already powering the Earnings tab and PDF reports, which was unaffected by this bug.
+- Confirmed (with a regression test) that manual and auto-detected overtime hours are mutually exclusive by construction — auto-detection only ever evaluates hours that weren't already manually marked, so there's no double-counting between the two.
+
+### Changed — Reports downloads simplified
+- Replaced the three separate "Export CSV / Backup JSON / Export PDF Report" buttons with a single **Download Report** button at the top of the Reports page. Tapping it opens a short menu: This Week / This Month / This Year (each downloads a PDF for the current period) or Download as Spreadsheet (CSV).
+- Removed the JSON backup option from the Reports page specifically — full JSON backup/restore remains in Settings, where it's a better fit as a "protect all my data" action rather than a "reports" action.
+- Renamed several buttons to clearer, more standard wording: "Export as CSV" → "Download Spreadsheet (CSV)", "Backup as JSON" → "Download Backup", "Import Backup" → "Restore Backup".
+- Every earnings display (Dashboard, Reports, Earnings tab) now includes a persistent note: "Gross salary — exclusive of overtime and deductions."
 
 ## v1.5.0 (displayed in-app as 1.2.0)
 

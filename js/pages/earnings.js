@@ -73,7 +73,10 @@ function paint(root, records, profile, navigate) {
           <span style="font-size:13px;color:var(--ink-soft);">Overtime · ${formatHours(data.overtimeHours)}</span>
           <b class="mono">${data.overtimeRateSet ? formatMoney(data.overtimePay, profile.currency) : '—'}</b>
         </div>
-        ${!data.overtimeRateSet && data.overtimeHours ? `<p style="color:var(--ink-faint);font-size:12px;margin-top:10px;">No Overtime Rate is set — total above excludes overtime pay. Add a rate in Profile to include it.</p>` : ''}
+        ${!data.overtimeRateSet && data.overtimeHours ? `<p style="color:var(--ink-faint);font-size:12px;margin-top:10px;">No Overtime Rate is set — add one in Profile to include overtime above.</p>` : ''}
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <p style="color:var(--ink-faint);font-size:11px;line-height:1.4;">Gross salary — exclusive of overtime and deductions.</p>
+        </div>
       </div>
     </div>
 

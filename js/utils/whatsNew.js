@@ -9,12 +9,22 @@
 // new since you last opened this" and to show the right What's New entries.
 // It is never shown to the user — the displayed version in Settings/About
 // is set independently and intentionally stays fixed.
-export const APP_BUILD = 6;
+export const APP_BUILD = 7;
 
 // Each entry's `build` is the APP_BUILD value it shipped in. When a user's
 // last-seen build is behind APP_BUILD, every entry with build > lastSeen
 // is shown, most recent first.
 const ENTRIES = [
+  {
+    build: 7,
+    title: 'Overtime bug fix & simpler downloads',
+    bullets: [
+      'Fixed the Overtime stat showing 0 when overtime was only auto-detected, not manually marked.',
+      'Reports now has one "Download Report" button — pick Weekly, Monthly, or Yearly, or download a spreadsheet (CSV). JSON export moved fully to Settings.',
+      'Clearer names throughout: "Download" instead of "Export", "Restore Backup" instead of "Import".',
+      'Earnings now always note that totals are gross — exclusive of overtime and deductions.'
+    ]
+  },
   {
     build: 6,
     title: 'Shift Templates & a detailed Earnings view',

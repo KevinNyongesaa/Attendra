@@ -16,9 +16,10 @@ Built with plain HTML5, CSS3, and vanilla JavaScript (ES modules). No frameworks
 - **Dashboard** — a punch-card style "today" summary, days worked/absent, hours worked, day/night shift split, attendance streak, a monthly heatmap, recent activity, and a backup reminder when it's overdue.
 - **Attendance logging** — tap any day to mark Reported or Not Reported. If reported, pick Day or Night from template-driven shift cards (auto-fills start/end/break, still fully editable), or mark the day as overtime (whole day, or a specific number of hours) — see Overtime below. Add free-text or preset notes. Fully editable after the fact, with an Undo option on delete.
 - **Calendar** — a full monthly grid, color-coded by day shift, night shift, absence, today, and future dates.
-- **Reports** — weekly, monthly, and yearly summaries: total hours, attendance percentage, average daily hours, shift breakdown, and (optionally) estimated earnings. Includes a search and filter tool, and a polished PDF export for any period you choose.
+- **Reports** — weekly, monthly, and yearly summaries: total hours, attendance percentage, average daily hours, shift breakdown, and (optionally) estimated earnings. Includes a search and filter tool, and a **Download Report** button (This Week / This Month / This Year, or a CSV spreadsheet).
 - **Earnings & Overtime** — a dedicated, month-browsable tab with a detailed regular/overtime pay breakdown, a progress bar toward your monthly auto-overtime threshold, and a list of every day that contributed overtime, split by manually-marked vs. automatically-detected.
-- **Export & Backup** — export to CSV for spreadsheets, a full JSON backup you can re-import later (or on another device), or a polished PDF report (weekly/monthly/yearly, any period you pick) with a branded header, stats, a native chart, shift breakdown, earnings, a full daily record table, and a copyright footer on every page.
+- **Backup** — a full JSON backup/restore in Settings, and a Dashboard reminder if it's been a while since your last one.
+- **PDF reports** — a branded header, stats, a native chart, shift breakdown, earnings, a full daily record table, and a copyright footer on every page.
 - **Reminders** — an optional daily notification if you haven't logged attendance yet that day.
 - **Themes** — light, dark, or match system, remembered across sessions.
 - **Report a Problem** — in Settings, composes an email to the developer with a description of the issue.

@@ -11,7 +11,7 @@ import { Icon } from '../utils/icons.js';
 import { todayISO, isToday, isFuture, buildMonthGrid, DOW_SHORT, parseISODate } from '../utils/date.js';
 import { formatDateLong, formatHours, formatMoney, formatTime12, formatDateShort } from '../utils/format.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
-import { recordOvertimeHours, computeEarnings, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
+import { computeEarnings, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
 import { exportJSONBackup } from '../services/export.js';
 import { showToast } from '../utils/toast.js';
 
@@ -49,14 +49,13 @@ function skeletonHTML(firstName) {
 function computeStats(records, today) {
   const map = new Map(records.map((r) => [r.date, r]));
   const thisMonth = today.slice(0, 7);
-  let daysWorked = 0, daysAbsent = 0, totalHours = 0, overtimeHours = 0, dayShifts = 0, nightShifts = 0;
+  let daysWorked = 0, daysAbsent = 0, totalHours = 0, dayShifts = 0, nightShifts = 0;
   const monthRecords = [];
   records.forEach((r) => {
     if (r.date.slice(0, 7) !== thisMonth) return;
     if (r.reported) {
       daysWorked++;
       totalHours += r.hoursWorked || 0;
-      overtimeHours += recordOvertimeHours(r);
       if (r.shift === 'day') dayShifts++;
       if (r.shift === 'night') nightShifts++;
       monthRecords.push(r);
@@ -80,7 +79,7 @@ function computeStats(records, today) {
     } else break;
   }
 
-  return { daysWorked, daysAbsent, totalHours, overtimeHours, dayShifts, nightShifts, streak, map, monthRecords };
+  return { daysWorked, daysAbsent, totalHours, dayShifts, nightShifts, streak, map, monthRecords };
 }
 
 function toKey(d) {
@@ -123,9 +122,12 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
       ? { label: `${todayRecord.shift === 'night' ? 'Night' : 'Day'} Shift · ${formatHours(todayRecord.hoursWorked)}`, sub: `${formatTime12(todayRecord.startTime)} – ${formatTime12(todayRecord.endTime)}` }
       : { label: 'Marked Absent', sub: todayRecord.notes || 'No notes added' };
 
-  const earnings = profile.earningsEnabled && profile.earnings
-    ? computeEarnings(stats.monthRecords, allRecords, profile.earnings, monthlyThreshold, true)
-    : null;
+  // Always compute the real hours breakdown (manual + auto-detected overtime),
+  // independent of whether earnings/pay tracking is turned on — overtime is
+  // an hours concept, not a pay concept, so the stat card must reflect it
+  // even when the user never enabled earnings.
+  const monthBreakdown = computeEarnings(stats.monthRecords, allRecords, profile.earnings || {}, monthlyThreshold, true);
+  const earnings = profile.earningsEnabled && profile.earnings ? monthBreakdown : null;
 
   return `
     <div class="topbar">
@@ -151,7 +153,7 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
       <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-secondary-light);color:var(--color-secondary-ink);">${Icon.check}</div><div class="stat-card__value">${stats.daysWorked}</div><div class="stat-card__label">Days Worked</div></div>
       <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-danger-light);color:var(--color-danger-ink);">${Icon.x}</div><div class="stat-card__value">${stats.daysAbsent}</div><div class="stat-card__label">Days Absent</div></div>
       <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-primary-light);color:var(--color-primary-ink);">${Icon.clock}</div><div class="stat-card__value">${formatHours(stats.totalHours)}</div><div class="stat-card__label">Hours This Month</div></div>
-      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div><div class="stat-card__value">${formatHours(stats.overtimeHours)}</div><div class="stat-card__label">Overtime This Month</div></div>
+      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div><div class="stat-card__value">${formatHours(monthBreakdown.overtimeHours)}</div><div class="stat-card__label">Overtime This Month</div></div>
     </div>
 
     ${shouldShowBackupReminder(allRecords) ? `
@@ -182,7 +184,7 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
       <div class="section__head"><h2>Estimated Earnings</h2></div>
       <div class="card">
         <div class="stat-card__value" style="font-size:26px;">${formatMoney(earnings.totalPay, profile.currency || settings.currency)}</div>
-        <div class="stat-card__label">${earnings.overtimeHours && !earnings.overtimeRateSet ? 'This month, gross — exclusive of overtime' : 'This month, based on your saved rates'}</div>
+        <div class="stat-card__label">This month, based on your saved rates</div>
         ${earnings.overtimeRateSet && earnings.overtimePay ? `
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:13px;color:var(--ink-soft);">Regular · ${formatHours(earnings.regularHours)}</span>
@@ -192,10 +194,12 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
           <span style="font-size:13px;color:var(--ink-soft);">Overtime · ${formatHours(earnings.overtimeHours)}</span>
           <b class="mono">${formatMoney(earnings.overtimePay, profile.currency || settings.currency)}</b>
         </div>` : ''}
-        ${!earnings.overtimeRateSet && earnings.overtimeHours ? `
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <p style="color:var(--ink-faint);font-size:12px;">You have ${formatHours(earnings.overtimeHours)} of overtime this month, but no Overtime Rate is set — the total above is gross earnings exclusive of overtime. Add an Overtime Rate in Profile to include it.</p>
-        </div>` : ''}
+          <p style="color:var(--ink-faint);font-size:11px;line-height:1.4;">Gross salary — exclusive of overtime and deductions.</p>
+        </div>
+        ${!earnings.overtimeRateSet && earnings.overtimeHours ? `
+        <p style="color:var(--ink-faint);font-size:12px;margin-top:8px;">You have ${formatHours(earnings.overtimeHours)} of overtime this month, but no Overtime Rate is set — add one in Profile to include it above.</p>
+        ` : ''}
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:12.5px;color:var(--ink-faint);">Hours worked toward auto-overtime</span>
           <span class="mono" style="font-size:12.5px;color:var(--ink-faint);">${formatHours(stats.totalHours)} / ${earnings.monthlyThreshold}h</span>
