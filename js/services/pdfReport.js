@@ -40,7 +40,7 @@ const PERIOD_TITLES = {
  * Builds a jsPDF document for a computed report period.
  * `periodInfo` = { kind, monthName?, year, weekStart? } describes the title.
  * `data` is the object returned by reports.js's computePeriod().
- * `dayRows` is an array of { date, record|null } for every day in the
+ * `dayRows` is an array of { date, record|null, overtimeHours } for every day in the
  * period (including days with no record, shown as "Not Logged").
  */
 export function buildReportPDF({ periodInfo, data, earnings, profile, settings, dayRows }) {
@@ -202,11 +202,11 @@ export function buildReportPDF({ periodInfo, data, earnings, profile, settings, 
   doc.text('Daily Record', margin, y);
   y += 10;
 
-  const tableBody = dayRows.map(({ date, record }) => {
+  const tableBody = dayRows.map(({ date, record, overtimeHours }) => {
     if (!record) return [formatDateShort(date), 'Not Logged', '—', '—', '—', ''];
     if (record.reported === false) return [formatDateShort(date), 'Absent', '—', '—', '—', record.notes || ''];
     const shiftLabel = record.shift === 'night' ? 'Night' : 'Day';
-    const ot = record.overtimeHours ? formatHours(record.overtimeHours) : '—';
+    const ot = overtimeHours ? formatHours(overtimeHours) : '—';
     return [
       formatDateShort(date), 'Reported', shiftLabel,
       formatHours(record.hoursWorked || 0), ot, record.notes || ''
@@ -232,8 +232,9 @@ export function buildReportPDF({ periodInfo, data, earnings, profile, settings, 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...COLOR.inkFaint);
-    doc.text('© 2026 Kevin Nyongesa. All Rights Reserved.', margin, pageHeight - 20);
-    doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 20, { align: 'right' });
+    doc.text('© 2026 Kevin Nyongesa. All Rights Reserved.', margin, pageHeight - 24);
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 24, { align: 'right' });
+    doc.text('nyongesa04@gmail.com', margin, pageHeight - 14);
   }
 
   return doc;

@@ -13,7 +13,7 @@ import { weekOf, todayISO, daysInMonth, DOW_SHORT, MONTH_NAMES, toISODate, parse
 import { formatHours, formatMoney, formatDateShort } from '../utils/format.js';
 import { showToast } from '../utils/toast.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
-import { computeEarnings, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
+import { computeEarnings, getDailyOvertimeBreakdown, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
 import { openSheet, closeSheet } from '../components/sheet.js';
 import { buildReportPDF, isPdfLibraryAvailable } from '../services/pdfReport.js';
 
@@ -214,7 +214,12 @@ function downloadPeriodReport(kind, anchorISO, records, profile, settings, month
     : null;
 
   const map = new Map(records.map((r) => [r.date, r]));
-  const dayRows = data.dates.map((date) => ({ date, record: map.get(date) || null }));
+  const overtimeByDate = getDailyOvertimeBreakdown(records, monthlyThreshold);
+  const dayRows = data.dates.map((date) => {
+    const record = map.get(date) || null;
+    const overtimeHours = overtimeByDate.get(date)?.overtimeHours || 0;
+    return { date, record, overtimeHours };
+  });
 
   try {
     const doc = buildReportPDF({ periodInfo, data, earnings, profile, settings, dayRows });

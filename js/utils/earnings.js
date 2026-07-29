@@ -84,6 +84,16 @@ function tagOvertimeByDate(allRecords, monthlyThreshold) {
 }
 
 /**
+ * Public wrapper: returns a Map of ISO date -> { regularHours, overtimeHours,
+ * manualOvertime, autoOvertime } for every reported day in `allRecords`.
+ * Used wherever a specific day's *combined* (manual + auto-detected)
+ * overtime is needed — e.g. the PDF report's daily table.
+ */
+export function getDailyOvertimeBreakdown(allRecords, monthlyThreshold) {
+  return tagOvertimeByDate(allRecords, monthlyThreshold);
+}
+
+/**
  * Computes pay for `records` (the period being reported on — a week, month,
  * or year), using `allRecords` (the full history) to correctly determine
  * which of those hours are automatically overtime under the monthly
@@ -123,7 +133,13 @@ export function computeEarnings(records, allRecords, rates = {}, monthlyThreshol
   } else if (Number(rates.dailyRate)) {
     regularPay = daysWorked * Number(rates.dailyRate);
   } else if (includeFixedPay && Number(rates.monthlySalary)) {
-    regularPay = Number(rates.monthlySalary);
+    // A flat monthly salary must be credited once per calendar month
+    // actually represented in this period — applying it only once would
+    // badly under-count a Yearly report (or any multi-month period).
+    const distinctMonths = new Set(
+      records.filter((r) => r && r.reported === true).map((r) => r.date.slice(0, 7))
+    ).size;
+    regularPay = Number(rates.monthlySalary) * Math.max(1, distinctMonths);
   }
 
   const overtimePay = overtimeRateSet ? overtimeHours * overtimeRate : 0;

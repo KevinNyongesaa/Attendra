@@ -81,26 +81,13 @@ function paint(root, records, profile, navigate) {
     </div>
 
     <div class="section">
-      <div class="section__head"><h2>Toward Auto-Overtime</h2></div>
+      <div class="section__head"><h2>Overtime Threshold Progress</h2></div>
       <div class="card">
         <div class="card-row" style="margin-bottom:8px;">
           <span style="font-size:12.5px;color:var(--ink-faint);font-weight:600;">Regular hours this month</span>
           <span class="mono" style="font-size:12.5px;color:var(--ink-faint);">${formatHours(data.regularHours)} / ${data.monthlyThreshold}h</span>
         </div>
         <div class="progress-track"><div class="progress-fill ${pct >= 100 ? 'is-complete' : ''}" style="width:${pct}%;"></div></div>
-      </div>
-    </div>
-
-    <div class="stat-grid">
-      <div class="stat-card">
-        <div class="stat-card__icon" style="background:var(--color-night-light);color:var(--color-night-ink);">${Icon.check}</div>
-        <div class="stat-card__value">${formatHours(data.manualOvertimeHours)}</div>
-        <div class="stat-card__label">Manually Marked</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-card__icon" style="background:var(--color-primary-light);color:var(--color-primary-ink);">${Icon.refresh}</div>
-        <div class="stat-card__value">${formatHours(data.autoOvertimeHours)}</div>
-        <div class="stat-card__label">Auto-Detected</div>
       </div>
     </div>
 
@@ -130,15 +117,12 @@ function shiftMonth(delta, root, records, profile, navigate) {
 }
 
 function dayRow(d) {
-  const badges = [];
-  if (d.manualOvertime > 0) badges.push(`<span class="badge badge-manual">Manual ${formatHours(d.manualOvertime)}</span>`);
-  if (d.autoOvertime > 0) badges.push(`<span class="badge badge-auto">Auto ${formatHours(d.autoOvertime)}</span>`);
   return `
     <div class="list-item" data-date="${d.date}" role="button" tabindex="0">
       <div class="list-item__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div>
       <div>
         <div class="list-item__title">${formatDateShort(d.date)} · ${d.shift === 'night' ? 'Night' : 'Day'}</div>
-        <div class="list-item__sub" style="display:flex;gap:6px;margin-top:4px;">${badges.join('')}</div>
+        <div class="list-item__sub">Overtime</div>
       </div>
       <div class="list-item__meta">${formatHours(d.overtimeHours)}</div>
     </div>`;

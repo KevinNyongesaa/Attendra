@@ -2,6 +2,17 @@
 
 All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
 
+## v1.7.0 (displayed in-app as 1.2.0)
+
+### Fixed
+- **Estimated Earnings bug on Reports (Yearly view).** When a profile's pay basis was Monthly Salary (no hourly/daily rate), the salary was credited only once for the entire report period instead of once per calendar month — a Yearly report for a salaried earner could show roughly 1/12th of their real annual pay. Fixed with a regression test confirming a 3-month span now correctly credits 3x the salary, while a single month still credits exactly once (no regression).
+- **PDF report daily table only showing manually-marked overtime.** The table read the raw manually-entered field directly instead of the correctly computed combined (manual + auto-detected) value used everywhere else. Days where overtime accrued automatically by crossing the monthly threshold now show up correctly in the PDF, not just days explicitly marked.
+
+### Changed
+- Overtime is now presented as a single combined number throughout the app — the manual-vs-automatically-detected distinction is computed internally but no longer shown in the UI (previously the Earnings tab displayed separate "Manually Marked" / "Auto-Detected" badges and stat cards, which could read as if overtime were being double-counted, even though the underlying math never actually double-counted).
+- Report a Problem now offers a direct call option (+254 742 828 133) alongside email.
+- PDF report footers now include a contact email in addition to the copyright line.
+
 ## v1.6.0 (displayed in-app as 1.2.0)
 
 ### Fixed

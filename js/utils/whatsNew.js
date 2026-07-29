@@ -9,12 +9,22 @@
 // new since you last opened this" and to show the right What's New entries.
 // It is never shown to the user — the displayed version in Settings/About
 // is set independently and intentionally stays fixed.
-export const APP_BUILD = 7;
+export const APP_BUILD = 8;
 
 // Each entry's `build` is the APP_BUILD value it shipped in. When a user's
 // last-seen build is behind APP_BUILD, every entry with build > lastSeen
 // is shown, most recent first.
 const ENTRIES = [
+  {
+    build: 8,
+    title: 'Earnings & overtime fixes',
+    bullets: [
+      'Fixed Yearly earnings under-counting for Monthly Salary — it now credits your salary once per month, not once total.',
+      'PDF reports now show overtime on every day it actually accrued, not just days you manually marked.',
+      'Simplified overtime display — no more "manual vs. auto" labels cluttering the numbers, just one clear overtime total.',
+      'Report a Problem now includes a call option, and PDF footers include a contact email.'
+    ]
+  },
   {
     build: 7,
     title: 'Overtime bug fix & simpler downloads',

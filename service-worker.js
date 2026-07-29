@@ -5,7 +5,7 @@
  * All Rights Reserved.
  */
 
-const CACHE_NAME = 'attendra-cache-v5';
+const CACHE_NAME = 'attendra-cache-v6';
 
 const PRECACHE_URLS = [
   './',

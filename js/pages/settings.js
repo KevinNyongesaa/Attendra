@@ -82,7 +82,7 @@ export function renderSettings(root, { navigate }) {
     <div class="settings-list card" style="margin:0 20px;">
       <button class="settings-item" style="width:100%;text-align:left;" id="st-report-problem">
         <div class="settings-item__icon">${Icon.bell}</div>
-        <div class="settings-item__text"><div class="settings-item__title">Report a Problem</div><div class="settings-item__sub">Email the developer</div></div>
+        <div class="settings-item__text"><div class="settings-item__title">Report a Problem</div><div class="settings-item__sub">Email or call the developer</div></div>
         ${Icon.chevronRight}
       </button>
       <button class="settings-item" style="width:100%;text-align:left;" id="st-onboarding">
@@ -176,6 +176,7 @@ export function renderSettings(root, { navigate }) {
 }
 
 function openReportProblemSheet() {
+  const phone = '+254742828133';
   const sheet = openSheet({
     title: 'Report a Problem',
     bodyHTML: `
@@ -185,6 +186,12 @@ function openReportProblemSheet() {
         <textarea id="rp-desc" rows="5" placeholder="e.g. The calendar didn't show my shift from yesterday..."></textarea>
       </div>
       <button type="button" class="btn btn-primary btn-block" id="rp-send" style="margin-top:8px;">Send via Email</button>
+      <div style="display:flex;align-items:center;gap:10px;margin:16px 0;">
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <span style="color:var(--ink-faint);font-size:11.5px;">or</span>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+      </div>
+      <a href="tel:${phone}" class="btn btn-secondary btn-block" style="text-decoration:none;">Call ${phone}</a>
     `
   });
   sheet.querySelector('#rp-send').addEventListener('click', () => {
