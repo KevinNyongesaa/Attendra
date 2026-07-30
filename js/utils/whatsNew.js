@@ -9,12 +9,19 @@
 // new since you last opened this" and to show the right What's New entries.
 // It is never shown to the user — the displayed version in Settings/About
 // is set independently and intentionally stays fixed.
-export const APP_BUILD = 9;
+export const APP_BUILD = 10;
 
 // Each entry's `build` is the APP_BUILD value it shipped in. When a user's
 // last-seen build is behind APP_BUILD, every entry with build > lastSeen
 // is shown, most recent first.
 const ENTRIES = [
+  {
+    build: 10,
+    title: 'A premium launch moment',
+    bullets: [
+      'Redesigned the splash screen with a sequenced fade, scale, pulse, and glow — quick if the app is already loaded, unhurried if it needs a moment.'
+    ]
+  },
   {
     build: 9,
     title: 'A refreshed look',

@@ -22,6 +22,14 @@ import { maybeShowWhatsNew } from './components/whatsNewSheet.js';
 
 const app = document.getElementById('app');
 
+// The splash's CSS animation sequence (icon fade+scale, pulse, checkmark
+// glow, name, tagline) takes roughly this long to read as a complete,
+// unhurried moment. If the app is ready before this, we still wait out the
+// remainder — but never force the full experience beyond it "just because";
+// per the brief, an already-loaded app should feel shortened, not padded.
+const SPLASH_MIN_MS = 900;
+const splashStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+
 const FULL_PAGE_ROUTES = new Set(['onboarding', 'profile-setup', 'profile-edit', 'settings', 'about']);
 
 /** Navigate to a route, optionally with query params, e.g. navigate('profile-edit', { focus: 'shift-templates' }) */
@@ -37,10 +45,14 @@ export function applyTheme() {
 
 function hideSplash() {
   const splash = document.getElementById('splash');
-  if (splash) {
+  if (!splash) return;
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const elapsed = now - splashStart;
+  const remaining = Math.max(0, SPLASH_MIN_MS - elapsed);
+  setTimeout(() => {
     splash.classList.add('is-hidden');
     setTimeout(() => splash.remove(), 400);
-  }
+  }, remaining);
 }
 
 async function router() {

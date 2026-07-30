@@ -87,9 +87,44 @@
 .search-bar svg { width: 18px; height: 18px; color: var(--ink-faint); flex-shrink: 0; }
 
 /* --- Splash --- */
-.splash { position: fixed; inset: 0; background: var(--color-primary); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; z-index: 500; color: #fff; }
-.splash svg { width: 72px; height: 72px; margin-bottom: 14px; }
-.splash__name { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-.splash__tag { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+.splash {
+  position: fixed; inset: 0; background: #FFFFFF; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; z-index: 500; color: var(--ink);
+}
+[data-theme="dark"] .splash { background: #0B0F15; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .splash { background: #0B0F15; }
+}
+.splash__icon {
+  margin-bottom: 18px; opacity: 0;
+  animation: splash-icon-in 380ms cubic-bezier(0.2, 0, 0, 1) forwards,
+             splash-pulse 260ms ease-in-out 420ms 1;
+}
+.splash svg { width: 72px; height: 72px; display: block; }
+.splash__check { animation: splash-glow 560ms ease-in-out 460ms 1; }
+.splash__name {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em;
+  opacity: 0; animation: splash-fade-up 320ms cubic-bezier(0.2, 0, 0, 1) 600ms forwards;
+}
+.splash__tag {
+  font-size: 13px; color: var(--ink-faint); margin-top: 4px;
+  opacity: 0; animation: splash-fade-up 320ms cubic-bezier(0.2, 0, 0, 1) 820ms forwards;
+}
 .splash.is-hidden { opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease-standard); }
+
+@keyframes splash-icon-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes splash-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(15, 169, 106, 0)); }
+  50% { filter: drop-shadow(0 0 6px rgba(15, 169, 106, 0.85)); }
+}
+@keyframes splash-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -2,6 +2,13 @@
 
 All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
 
+## v1.9.0 (displayed in-app as 1.2.0) — Premium splash screen
+
+### Changed
+- Rebuilt the splash screen as a sequenced launch moment per the v1.1 enhancement brief (Feature 3): white background (dark-theme aware — a deep near-black is used automatically when the app theme is dark, rather than forcing white regardless of the user's theme preference), the logo icon fades in and scales from 85%→100%, a soft pulse, the checkmark gets a brief glow, then "Attendra" and the tagline fade up in sequence. Full sequence reads in roughly 1–1.1 seconds.
+- The splash's minimum display time is capped at 900ms — if the app is ready sooner, the wait is shortened rather than padding it out to force the full sequence, per the brief's explicit instruction not to make users wait for assets that already loaded. If the app takes longer to become ready, the splash simply stays until it's ready with no artificial extension either way.
+- Respects `prefers-reduced-motion` automatically via the app's existing global reduced-motion rule — no separate handling needed since all the new animations are standard CSS `animation`/`transition` properties already covered by that rule.
+
 ## v1.8.0 (displayed in-app as 1.2.0) — Brand identity redesign
 
 ### Changed
