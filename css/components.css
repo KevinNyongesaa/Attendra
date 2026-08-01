@@ -23,9 +23,11 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border-radius: var(--radius-pill); padding: 14px 22px; font-weight: 600; font-size: 15px;
   transition: transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard), opacity var(--dur-fast);
+  position: relative; overflow: hidden;
 }
 .btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--color-primary); color: #fff; box-shadow: var(--shadow-md); }
+.btn-primary:active { box-shadow: 0 2px 10px rgba(47, 95, 224, 0.4); }
 .btn-secondary { background: var(--color-secondary-light); color: var(--color-secondary); }
 .btn-ghost { background: transparent; color: var(--color-primary); }
 .btn-danger { background: var(--color-danger-light); color: var(--color-danger-ink); }
@@ -102,7 +104,7 @@
 .heatmap__cell.is-day { background: var(--color-day-light); color: var(--color-day-ink); }
 .heatmap__cell.is-night { background: var(--color-night-light); color: var(--color-night-ink); }
 .heatmap__cell.is-absent { background: var(--color-danger-light); color: var(--color-danger-ink); }
-.heatmap__cell.is-today { box-shadow: 0 0 0 2px var(--color-primary) inset; }
+.heatmap__cell.is-today { box-shadow: 0 0 0 2px var(--color-primary) inset; animation: today-glow 2.4s ease-in-out infinite; }
 .heatmap__cell.is-future { opacity: 0.4; }
 .heatmap__dow { font-size: 10.5px; text-align: center; color: var(--ink-faint); font-weight: 700; }
 
@@ -150,7 +152,9 @@
   width: 52px; height: 52px; border-radius: 50%; background: var(--color-primary);
   color: #fff; display: flex; align-items: center; justify-content: center;
   margin-top: -30px; box-shadow: var(--shadow-md);
+  transition: transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
 }
+.nav-item--fab:active { transform: scale(0.92) rotate(-8deg); box-shadow: var(--shadow-lg); }
 .nav-item--fab svg { width: 26px; height: 26px; }
 
 /* --- Modal / sheet --- */
@@ -216,12 +220,13 @@
 .dialog-backdrop {
   position: fixed; inset: 0; background: var(--overlay); z-index: 95; display: flex;
   align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none;
-  transition: opacity var(--dur-med);
+  transition: opacity var(--dur-med), backdrop-filter var(--dur-med);
+  backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px);
 }
-.dialog-backdrop.is-open { opacity: 1; pointer-events: auto; }
+.dialog-backdrop.is-open { opacity: 1; pointer-events: auto; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .dialog {
   background: var(--surface-elevated); border-radius: var(--radius-lg); padding: 22px; width: 100%; max-width: 340px;
-  transform: scale(0.92); transition: transform var(--dur-med) var(--ease-standard); box-shadow: var(--shadow-lg);
+  transform: scale(0.95); transition: transform var(--dur-med) var(--ease-standard); box-shadow: var(--shadow-lg);
 }
 .dialog-backdrop.is-open .dialog { transform: scale(1); }
 .dialog__actions { display: flex; gap: 10px; margin-top: 18px; }
@@ -318,5 +323,58 @@
 .reminder-card { position: relative; }
 .reminder-card__dismiss { position: absolute; top: 10px; right: 10px; }
 
+/* --- Pull-to-refresh indicator --- */
+.pull-indicator {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%) translateY(0) rotate(0deg);
+  width: 36px; height: 36px; border-radius: 50%; background: var(--surface-elevated);
+  box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center;
+  color: var(--color-primary); opacity: 0; z-index: 60; pointer-events: none;
+}
+.pull-indicator svg { width: 18px; height: 18px; }
+.pull-indicator.is-spinning svg { animation: pull-spin 700ms linear infinite; }
+@keyframes pull-spin { to { transform: rotate(360deg); } }
+
 .install-dialog__icon { width: 56px; height: 56px; }
 .install-dialog__icon svg { width: 100%; height: 100%; }
+
+/* --- Ripple (delegated, see js/components/ripple.js) --- */
+.ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, 0.45); opacity: 0.55;
+  transform: scale(0); animation: ripple-expand 550ms ease-out forwards;
+}
+.btn-secondary .ripple, .btn-ghost .ripple, .btn-danger .ripple,
+.icon-btn .ripple, .chip .ripple, .nav-item .ripple, .shift-card .ripple {
+  background: rgba(47, 95, 224, 0.16);
+}
+@keyframes ripple-expand {
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* --- Staggered card entrance (dashboard/reports/list containers) --- */
+.stat-grid.stagger-in .stat-card,
+.settings-list.stagger-in .settings-item,
+.stagger-list .list-item {
+  opacity: 0; animation: card-in 320ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.stat-grid.stagger-in .stat-card:nth-child(1) { animation-delay: 0ms; }
+.stat-grid.stagger-in .stat-card:nth-child(2) { animation-delay: 45ms; }
+.stat-grid.stagger-in .stat-card:nth-child(3) { animation-delay: 90ms; }
+.stat-grid.stagger-in .stat-card:nth-child(4) { animation-delay: 135ms; }
+.stat-grid.stagger-in .stat-card:nth-child(5) { animation-delay: 180ms; }
+.stagger-list .list-item:nth-child(1) { animation-delay: 0ms; }
+.stagger-list .list-item:nth-child(2) { animation-delay: 40ms; }
+.stagger-list .list-item:nth-child(3) { animation-delay: 80ms; }
+.stagger-list .list-item:nth-child(4) { animation-delay: 120ms; }
+.stagger-list .list-item:nth-child(5) { animation-delay: 160ms; }
+.stagger-list .list-item:nth-child(n+6) { animation-delay: 200ms; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Toast type accents --- */
+.toast--success { border-left: 3px solid var(--color-secondary); }
+.toast--error { border-left: 3px solid var(--color-danger); }
+.toast--warning { border-left: 3px solid var(--color-day); }
+.toast--info { border-left: 3px solid var(--color-primary); }

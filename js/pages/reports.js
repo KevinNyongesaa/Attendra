@@ -16,6 +16,7 @@ import { openAttendanceEditor } from '../components/attendanceEditor.js';
 import { computeEarnings, getDailyOvertimeBreakdown, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
 import { openSheet, closeSheet } from '../components/sheet.js';
 import { buildReportPDF, isPdfLibraryAvailable } from '../services/pdfReport.js';
+import { animateNumber, runCountUps } from '../utils/animateNumber.js';
 
 let period = 'weekly';
 let searchQuery = '';
@@ -23,7 +24,13 @@ let filterShift = 'all';
 let filterStatus = 'all';
 
 export async function renderReports(root) {
-  root.innerHTML = `<div class="topbar"><div class="topbar__title"><h1>Reports</h1><span>Loading…</span></div></div>`;
+  root.innerHTML = `
+    <div class="topbar"><div class="topbar__title"><h1>Reports</h1><span>Loading…</span></div></div>
+    <div style="padding:0 20px 14px;"><div class="skel" style="height:48px;border-radius:999px;"></div></div>
+    <div class="stat-grid">
+      ${Array.from({ length: 4 }).map(() => '<div class="skel" style="height:80px;"></div>').join('')}
+    </div>
+  `;
   const records = await AttendanceDB.getAll();
   paint(root, records);
 }
@@ -54,12 +61,12 @@ function paint(root, records) {
       </div>
     </div>
 
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-card__value">${formatHours(data.totalHours)}</div><div class="stat-card__label">Hours Worked</div></div>
-      <div class="stat-card"><div class="stat-card__value">${data.attendancePct}%</div><div class="stat-card__label">Attendance Rate</div></div>
-      <div class="stat-card"><div class="stat-card__value">${formatHours(data.avgDailyHours)}</div><div class="stat-card__label">Avg Daily Hours</div></div>
-      <div class="stat-card"><div class="stat-card__value">${data.daysWorked}/${data.totalDays}</div><div class="stat-card__label">Days Reported</div></div>
-      <div class="stat-card"><div class="stat-card__value">${formatHours(data.overtimeHours)}</div><div class="stat-card__label">Overtime Hours</div></div>
+    <div class="stat-grid stagger-in">
+      <div class="stat-card"><div class="stat-card__value" data-countup data-countup-value="${data.totalHours}" data-countup-format="hours">0h</div><div class="stat-card__label">Hours Worked</div></div>
+      <div class="stat-card"><div class="stat-card__value" data-countup data-countup-value="${data.attendancePct}" data-countup-format="pct">0%</div><div class="stat-card__label">Attendance Rate</div></div>
+      <div class="stat-card"><div class="stat-card__value" data-countup data-countup-value="${data.avgDailyHours}" data-countup-format="hours">0h</div><div class="stat-card__label">Avg Daily Hours</div></div>
+      <div class="stat-card"><div class="stat-card__value" id="rp-days-reported" data-countup-value="${data.daysWorked}">0/${data.totalDays}</div><div class="stat-card__label">Days Reported</div></div>
+      <div class="stat-card"><div class="stat-card__value" data-countup data-countup-value="${data.overtimeHours}" data-countup-format="hours">0h</div><div class="stat-card__label">Overtime Hours</div></div>
     </div>
 
     <div class="section">
@@ -68,7 +75,7 @@ function paint(root, records) {
         <div class="bar-chart">
           ${data.bars.map((b) => `
             <div class="bar-chart__col">
-              <div class="bar-chart__bar" style="height:${b.pct}%;background:${b.hours > 0 ? 'var(--color-primary)' : 'var(--border)'};"></div>
+              <div class="bar-chart__bar" data-grow-height="${b.pct}" style="height:0%;background:${b.hours > 0 ? 'var(--color-primary)' : 'var(--border)'};"></div>
               <div class="bar-chart__label">${b.label}</div>
             </div>`).join('')}
         </div>
@@ -93,7 +100,7 @@ function paint(root, records) {
     <div class="section">
       <div class="section__head"><h2>Estimated Earnings</h2></div>
       <div class="card">
-        <div class="stat-card__value" style="font-size:26px;">${formatMoney(earnings.totalPay, profile.currency || settings.currency)}</div>
+        <div class="stat-card__value" style="font-size:26px;" data-countup data-countup-value="${earnings.totalPay}" data-countup-format="money">${formatMoney(0, profile.currency || settings.currency)}</div>
         ${earnings.overtimeRateSet && earnings.overtimePay ? `
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:13px;color:var(--ink-soft);">Regular · ${formatHours(earnings.regularHours)}</span>
@@ -128,6 +135,24 @@ function paint(root, records) {
       <div id="rp-results">${searchResultsHTML(records)}</div>
     </div>
   `;
+
+  runCountUps(root, {
+    hours: (n) => formatHours(n),
+    pct: (n) => `${Math.round(n)}%`,
+    money: (n) => formatMoney(n, profile.currency || settings.currency)
+  });
+  const daysReportedEl = root.querySelector('#rp-days-reported');
+  if (daysReportedEl) {
+    animateNumber(daysReportedEl, 0, data.daysWorked, 700, (n) => `${Math.round(n)}/${data.totalDays}`);
+  }
+  // Bars start at height:0 in the markup above; nudging to the target on
+  // the next frame lets the existing CSS `transition: height` animate the
+  // grow-upward effect instead of just appearing at final height.
+  requestAnimationFrame(() => {
+    root.querySelectorAll('.bar-chart__bar[data-grow-height]').forEach((bar) => {
+      bar.style.height = `${bar.dataset.growHeight}%`;
+    });
+  });
 
   root.querySelectorAll('[data-period]').forEach((btn) => {
     btn.addEventListener('click', () => { period = btn.dataset.period; paint(root, records); });

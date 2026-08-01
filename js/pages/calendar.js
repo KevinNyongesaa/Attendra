@@ -12,14 +12,24 @@ import { openAttendanceEditor } from '../components/attendanceEditor.js';
 
 let viewYear, viewMonth;
 
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export async function renderCalendar(root, { navigate }) {
   const now = new Date();
   if (viewYear === undefined) { viewYear = now.getFullYear(); viewMonth = now.getMonth(); }
 
+  root.innerHTML = `
+    <div class="topbar"><div class="topbar__title"><h1>Calendar</h1><span>Loading…</span></div></div>
+    <div class="section" style="padding-top:6px;"><div class="skel" style="height:320px;"></div></div>
+  `;
+
   await paint(root, navigate);
 }
 
-async function paint(root, navigate) {
+async function paint(root, navigate, direction = 0) {
   const records = await AttendanceDB.getAll();
   const map = new Map(records.map((r) => [r.date, r]));
   const grid = buildMonthGrid(viewYear, viewMonth);
@@ -36,7 +46,7 @@ async function paint(root, navigate) {
     <div class="cal-grid" style="margin-bottom:6px;">
       ${DOW_SHORT.map((d) => `<div class="heatmap__dow">${d}</div>`).join('')}
     </div>
-    <div class="cal-grid">
+    <div class="cal-grid cal-days-grid" id="cal-days">
       ${grid.map((iso) => cellHTML(iso, map)).join('')}
     </div>
     <div class="cal-legend">
@@ -48,6 +58,18 @@ async function paint(root, navigate) {
     </div>
   `;
 
+  if (direction !== 0 && !prefersReducedMotion()) {
+    const newGrid = root.querySelector('#cal-days');
+    newGrid.style.transition = 'none';
+    newGrid.style.opacity = '0';
+    newGrid.style.transform = `translateX(${direction * 10}px)`;
+    requestAnimationFrame(() => {
+      newGrid.style.transition = 'opacity 220ms ease, transform 220ms ease';
+      newGrid.style.opacity = '1';
+      newGrid.style.transform = 'translateX(0)';
+    });
+  }
+
   root.querySelector('#cal-prev').addEventListener('click', () => { shiftMonth(-1, root, navigate); });
   root.querySelector('#cal-next').addEventListener('click', () => { shiftMonth(1, root, navigate); });
   root.querySelectorAll('.cal-cell[data-date]').forEach((cell) => {
@@ -58,9 +80,21 @@ async function paint(root, navigate) {
 }
 
 function shiftMonth(delta, root, navigate) {
-  const next = addMonths(viewYear, viewMonth, delta);
-  viewYear = next.year; viewMonth = next.monthIndex;
-  paint(root, navigate);
+  const direction = delta > 0 ? 1 : -1;
+  const currentGrid = root.querySelector('#cal-days');
+
+  function goToNextMonth() {
+    const next = addMonths(viewYear, viewMonth, delta);
+    viewYear = next.year; viewMonth = next.monthIndex;
+    paint(root, navigate, direction);
+  }
+
+  if (currentGrid && !prefersReducedMotion()) {
+    currentGrid.classList.add('is-transitioning');
+    setTimeout(goToNextMonth, 140);
+  } else {
+    goToNextMonth();
+  }
 }
 
 function cellHTML(iso, map) {

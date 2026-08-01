@@ -14,6 +14,7 @@ import { openAttendanceEditor } from '../components/attendanceEditor.js';
 import { computeEarnings, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earnings.js';
 import { exportJSONBackup } from '../services/export.js';
 import { showToast } from '../utils/toast.js';
+import { runCountUps } from '../utils/animateNumber.js';
 
 export async function renderDashboard(root, { navigate }) {
   const profile = Storage.getProfile() || {};
@@ -33,6 +34,11 @@ export async function renderDashboard(root, { navigate }) {
   const recent = [...allRecords].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
 
   root.innerHTML = contentHTML({ profile, firstName, today, todayRecord, stats, allRecords, recent, settings, monthlyThreshold });
+  runCountUps(root, {
+    int: (n) => String(Math.round(n)),
+    hours: (n) => formatHours(n),
+    money: (n) => formatMoney(n, profile.currency || settings.currency)
+  });
   wireEvents(root, { navigate, today, refresh: () => renderDashboard(root, { navigate }) });
 }
 
@@ -149,11 +155,11 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
       </div>
     </div>
 
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-secondary-light);color:var(--color-secondary-ink);">${Icon.check}</div><div class="stat-card__value">${stats.daysWorked}</div><div class="stat-card__label">Days Worked</div></div>
-      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-danger-light);color:var(--color-danger-ink);">${Icon.x}</div><div class="stat-card__value">${stats.daysAbsent}</div><div class="stat-card__label">Days Absent</div></div>
-      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-primary-light);color:var(--color-primary-ink);">${Icon.clock}</div><div class="stat-card__value">${formatHours(stats.totalHours)}</div><div class="stat-card__label">Hours This Month</div></div>
-      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div><div class="stat-card__value">${formatHours(monthBreakdown.overtimeHours)}</div><div class="stat-card__label">Overtime This Month</div></div>
+    <div class="stat-grid stagger-in">
+      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-secondary-light);color:var(--color-secondary-ink);">${Icon.check}</div><div class="stat-card__value" data-countup data-countup-value="${stats.daysWorked}" data-countup-format="int">0</div><div class="stat-card__label">Days Worked</div></div>
+      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-danger-light);color:var(--color-danger-ink);">${Icon.x}</div><div class="stat-card__value" data-countup data-countup-value="${stats.daysAbsent}" data-countup-format="int">0</div><div class="stat-card__label">Days Absent</div></div>
+      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-primary-light);color:var(--color-primary-ink);">${Icon.clock}</div><div class="stat-card__value" data-countup data-countup-value="${stats.totalHours}" data-countup-format="hours">0h</div><div class="stat-card__label">Hours This Month</div></div>
+      <div class="stat-card"><div class="stat-card__icon" style="background:var(--color-day-light);color:var(--color-day-ink);">${Icon.streak}</div><div class="stat-card__value" data-countup data-countup-value="${monthBreakdown.overtimeHours}" data-countup-format="hours">0h</div><div class="stat-card__label">Overtime This Month</div></div>
     </div>
 
     ${shouldShowBackupReminder(allRecords) ? `
@@ -183,7 +189,7 @@ function contentHTML({ profile, firstName, today, todayRecord, stats, allRecords
     <div class="section">
       <div class="section__head"><h2>Estimated Earnings</h2></div>
       <div class="card">
-        <div class="stat-card__value" style="font-size:26px;">${formatMoney(earnings.totalPay, profile.currency || settings.currency)}</div>
+        <div class="stat-card__value" style="font-size:26px;" data-countup data-countup-value="${earnings.totalPay}" data-countup-format="money">${formatMoney(0, profile.currency || settings.currency)}</div>
         <div class="stat-card__label">This month, based on your saved rates</div>
         ${earnings.overtimeRateSet && earnings.overtimePay ? `
         <div class="card-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
@@ -265,4 +271,71 @@ function wireEvents(root, { navigate, today, refresh }) {
       refresh();
     });
   }
+
+  initPullToRefresh(refresh);
+}
+
+let pullIndicatorEl = null;
+let pullListenersAttached = false;
+let currentOnRefresh = null;
+
+function initPullToRefresh(onRefresh) {
+  currentOnRefresh = onRefresh;
+  if (!pullIndicatorEl) {
+    pullIndicatorEl = document.createElement('div');
+    pullIndicatorEl.className = 'pull-indicator';
+    pullIndicatorEl.innerHTML = Icon.refresh;
+    document.body.appendChild(pullIndicatorEl);
+  }
+  // Attach the actual DOM listeners exactly once — re-renders just update
+  // currentOnRefresh above, since ES modules are singletons and this state
+  // persists across calls without needing to re-wire anything.
+  if (pullListenersAttached) return;
+  pullListenersAttached = true;
+
+  const indicator = pullIndicatorEl;
+  const threshold = 64;
+  let startY = null;
+  let pulling = false;
+
+  function isDashboardActive() {
+    return !!document.getElementById('dash-punch');
+  }
+  function scrollTop() {
+    return document.scrollingElement ? document.scrollingElement.scrollTop : window.scrollY;
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (!isDashboardActive() || scrollTop() > 4) { startY = null; pulling = false; return; }
+    startY = e.touches[0].clientY;
+    pulling = true;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!pulling || startY === null) return;
+    const delta = e.touches[0].clientY - startY;
+    if (delta <= 0) { indicator.style.opacity = '0'; return; }
+    const pulled = Math.min(threshold * 1.4, delta * 0.5);
+    indicator.style.transition = 'none';
+    indicator.style.transform = `translateX(-50%) translateY(${pulled}px) rotate(${pulled * 3}deg)`;
+    indicator.style.opacity = String(Math.min(1, pulled / threshold));
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (!pulling) return;
+    pulling = false;
+    const m = /translateY\(([\d.]+)px\)/.exec(indicator.style.transform || '');
+    const pulled = m ? parseFloat(m[1]) : 0;
+    indicator.style.transition = 'transform 250ms ease, opacity 250ms ease';
+    indicator.style.transform = 'translateX(-50%) translateY(0) rotate(0deg)';
+    if (pulled >= threshold * 0.9 && isDashboardActive()) {
+      indicator.classList.add('is-spinning');
+      indicator.style.opacity = '1';
+      if (currentOnRefresh) currentOnRefresh();
+      setTimeout(() => { indicator.classList.remove('is-spinning'); indicator.style.opacity = '0'; }, 700);
+    } else {
+      indicator.style.opacity = '0';
+    }
+    startY = null;
+  }, { passive: true });
 }

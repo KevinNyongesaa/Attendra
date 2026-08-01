@@ -31,22 +31,29 @@
 
 /* --- Calendar page --- */
 .cal-header { display: flex; align-items: center; justify-content: space-between; padding: 4px 20px 10px; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 0 20px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 0 20px; transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.cal-grid.is-transitioning { opacity: 0; transform: translateX(8px); }
 .cal-cell {
   aspect-ratio: 1; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 600; background: var(--surface-elevated); border: 1px solid var(--border); color: var(--ink);
-  position: relative;
+  position: relative; transition: transform var(--dur-fast) var(--ease-standard);
 }
+.cal-cell:active { transform: scale(0.9); }
 .cal-cell.is-empty { background: transparent; border: none; }
 .cal-cell.is-day { background: var(--color-day-light); border-color: transparent; color: var(--color-day-ink); }
 .cal-cell.is-night { background: var(--color-night-light); border-color: transparent; color: var(--color-night-ink); }
 .cal-cell.is-absent { background: var(--color-danger-light); border-color: transparent; color: var(--color-danger-ink); }
-.cal-cell.is-today { box-shadow: 0 0 0 2px var(--color-primary) inset; }
+.cal-cell.is-today { box-shadow: 0 0 0 2px var(--color-primary) inset; animation: today-glow 2.4s ease-in-out infinite; }
 .cal-cell.is-future { color: var(--ink-faint); }
 .cal-cell__dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin-top: 2px; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 16px 20px 4px; }
 .cal-legend__item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
 .cal-legend__swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+@keyframes today-glow {
+  0%, 100% { box-shadow: 0 0 0 2px var(--color-primary) inset, 0 0 0 0 rgba(47, 95, 224, 0.35); }
+  50% { box-shadow: 0 0 0 2px var(--color-primary) inset, 0 0 8px 1px rgba(47, 95, 224, 0.35); }
+}
 
 /* --- Reports --- */
 .report-tabs { padding: 6px 20px 16px; }

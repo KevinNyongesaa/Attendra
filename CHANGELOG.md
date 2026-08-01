@@ -2,11 +2,30 @@
 
 All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
 
+## v2.0.0 (displayed in-app as 1.2.0) — Premium motion design
+
+### Added
+Per the v1.1 enhancement brief (Feature 2), implemented across the app:
+- **Animated statistics.** Days Worked, Days Absent, Hours, Overtime, Attendance %, Days Reported, and every Estimated Earnings figure (Dashboard, Reports, Earnings tab) now count up from 0 instead of just appearing. Shared via a new `animateNumber`/`runCountUps` utility that skips straight to the final value for `prefers-reduced-motion` users.
+- **Chart growth.** The Reports bar chart grows upward from zero, and the Earnings tab's threshold progress bar fills in, instead of appearing at final size.
+- **Staggered card entrance.** Dashboard and Reports stat cards, and the Earnings tab's overtime day list, fade up in a staggered sequence rather than all at once.
+- **Calendar polish.** Changing months now fades the old grid out and slides the new one in (direction-aware — next feels like it slides one way, previous the other). Today's date gets a soft pulsing glow. Tapping any day gives a brief scale-down.
+- **Button ripple effect.** A single delegated listener (`js/components/ripple.js`) adds a Material-style ripple to every button, icon button, chip, nav item, and shift-template card in the app — including ones rendered after the listener was set up, with no per-button wiring needed.
+- **FAB, dialogs, and buttons.** The Add-attendance FAB now rotates and scales on press with an elevated shadow; primary buttons gain a stronger shadow on press; confirmation dialogs now blur the background behind them and scale from 95% (was 92%) to match the brief.
+- **Toast types.** `showToast` now accepts an optional `type` ('success' | 'error' | 'warning' | 'info') for a subtle accent border, with a light haptic tap on success where the device supports vibration.
+- **Skeleton loading.** Reports, Calendar, and Earnings now show skeleton placeholders while their data loads, matching the pattern already used on Dashboard — no more blank/plain "Loading…" screens.
+- **Pull-to-refresh.** A best-effort touch-gesture pull-to-refresh on the Dashboard (the natural home for it), with an elastic pull and a spinning indicator. Scoped so it only responds while Dashboard is the active page.
+- Haptic feedback wrapper (`js/utils/haptics.js`) — gracefully does nothing on devices/browsers without the Vibration API rather than erroring.
+
+### Not implemented from the brief
+- Pie/line chart animations — the app doesn't have pie or line charts (only bar charts and progress bars, both covered above).
+- True Android system ripple / native haptics — these are CSS/JS approximations appropriate for a web PWA, not native platform APIs.
+
 ## v1.9.0 (displayed in-app as 1.2.0) — Premium splash screen
 
 ### Changed
 - Rebuilt the splash screen as a sequenced launch moment per the v1.1 enhancement brief (Feature 3): white background (dark-theme aware — a deep near-black is used automatically when the app theme is dark, rather than forcing white regardless of the user's theme preference), the logo icon fades in and scales from 85%→100%, a soft pulse, the checkmark gets a brief glow, then "Attendra" and the tagline fade up in sequence. Full sequence reads in roughly 1–1.1 seconds.
-- The splash's minimum display time is capped at 900ms — if the app is ready sooner, the wait is shortened rather than padding it out to force the full sequence, per the brief's explicit instruction not to make users wait for assets that already loaded. If the app takes longer to become ready, the splash simply stays until it's ready with no artificial extension either way.
+- The splash's minimum display time is capped so the wait is shortened on a fast load rather than padding it out to force the full sequence, per the brief's explicit instruction not to make users wait for assets that already loaded. **Update:** the initial 900ms cap cut the tagline off mid-fade and read as a quick flash rather than something readable — increased to 1800ms (see the v2.0.0 entry below) so the full name-and-tagline moment actually has time to be read.
 - Respects `prefers-reduced-motion` automatically via the app's existing global reduced-motion rule — no separate handling needed since all the new animations are standard CSS `animation`/`transition` properties already covered by that rule.
 
 ## v1.8.0 (displayed in-app as 1.2.0) — Brand identity redesign

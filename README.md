@@ -24,6 +24,7 @@ Built with plain HTML5, CSS3, and vanilla JavaScript (ES modules). No frameworks
 - **Themes** — light, dark, or match system, remembered across sessions.
 - **Report a Problem** — in Settings, composes an email to the developer with a description of the issue.
 - **Installable PWA** — works fully offline once installed, with a custom splash screen, app icon, and an update banner when a new version is ready.
+- **Motion & polish** — count-up statistics, growing charts, staggered card entrances, button ripples, pull-to-refresh on the Dashboard, and skeleton loading throughout. Everything respects `prefers-reduced-motion` automatically.
 
 ---
 

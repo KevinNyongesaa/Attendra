@@ -5,6 +5,8 @@
  * All Rights Reserved.
  */
 
+import { hapticSuccess } from './haptics.js';
+
 let stack = null;
 
 function ensureStack() {
@@ -18,18 +20,22 @@ function ensureStack() {
 
 /**
  * Shows a short-lived toast message.
- * Call as showToast('message') or showToast('message', { duration, actionLabel, onAction }).
+ * Call as showToast('message') or showToast('message', { duration, actionLabel, onAction, type }).
+ * `type` is one of 'success' | 'error' | 'warning' | 'info' and adds a
+ * subtle accent border; omit it for the plain neutral style. Success toasts
+ * also trigger a very light haptic tap where supported.
  * If an actionLabel/onAction pair is given, the toast stays until the action
  * is tapped, the duration elapses, or another toast is dismissed — tapping
  * the action fires onAction() and dismisses immediately.
  */
 export function showToast(message, options = 2400) {
   const opts = typeof options === 'number' ? { duration: options } : (options || {});
-  const { duration = 2400, actionLabel, onAction } = opts;
+  const { duration = 2400, actionLabel, onAction, type } = opts;
 
   const container = ensureStack();
   const el = document.createElement('div');
   el.className = 'toast';
+  if (type) el.classList.add(`toast--${type}`);
 
   const text = document.createElement('span');
   text.textContent = message;
@@ -58,6 +64,7 @@ export function showToast(message, options = 2400) {
   container.appendChild(el);
   requestAnimationFrame(() => el.classList.add('is-visible'));
   timeoutId = setTimeout(dismiss, duration);
+  if (type === 'success') hapticSuccess();
 }
 
 /** Simple promise-based confirmation dialog. Returns true/false. */

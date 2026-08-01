@@ -12,6 +12,7 @@ import { getMonthlyBreakdown, DEFAULT_MONTHLY_THRESHOLD } from '../utils/earning
 import { formatHours, formatMoney, formatDateShort } from '../utils/format.js';
 import { MONTH_NAMES } from '../utils/date.js';
 import { openAttendanceEditor } from '../components/attendanceEditor.js';
+import { animateNumber, runCountUps } from '../utils/animateNumber.js';
 
 let viewYear, viewMonth;
 
@@ -20,7 +21,10 @@ export async function renderEarnings(root, { navigate }) {
   if (viewYear === undefined) { viewYear = now.getFullYear(); viewMonth = now.getMonth(); }
 
   const profile = Storage.getProfile() || {};
-  root.innerHTML = `<div class="topbar"><div class="topbar__title"><h1>Earnings</h1><span>Loading…</span></div></div>`;
+  root.innerHTML = `
+    <div class="topbar"><div class="topbar__title"><h1>Earnings</h1><span>Loading…</span></div></div>
+    <div class="section" style="padding-top:6px;"><div class="skel" style="height:140px;"></div></div>
+  `;
 
   if (!profile.earningsEnabled) {
     root.innerHTML = emptyStateHTML();
@@ -63,7 +67,7 @@ function paint(root, records, profile, navigate) {
 
     <div class="section" style="padding-top:6px;">
       <div class="card">
-        <div class="stat-card__value" style="font-size:28px;">${formatMoney(data.totalPay, profile.currency)}</div>
+        <div class="stat-card__value" style="font-size:28px;" data-countup data-countup-value="${data.totalPay}" data-countup-format="money">${formatMoney(0, profile.currency)}</div>
         <div class="stat-card__label">Total pay this month</div>
         <div class="card-row" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
           <span style="font-size:13px;color:var(--ink-soft);">Regular · ${formatHours(data.regularHours)}</span>
@@ -87,15 +91,21 @@ function paint(root, records, profile, navigate) {
           <span style="font-size:12.5px;color:var(--ink-faint);font-weight:600;">Regular hours this month</span>
           <span class="mono" style="font-size:12.5px;color:var(--ink-faint);">${formatHours(data.regularHours)} / ${data.monthlyThreshold}h</span>
         </div>
-        <div class="progress-track"><div class="progress-fill ${pct >= 100 ? 'is-complete' : ''}" style="width:${pct}%;"></div></div>
+        <div class="progress-track"><div class="progress-fill ${pct >= 100 ? 'is-complete' : ''}" data-grow-width="${pct}" style="width:0%;"></div></div>
       </div>
     </div>
 
     <div class="section" style="padding-bottom:24px;">
       <div class="section__head"><h2>Overtime Days</h2></div>
-      ${overtimeDays.length ? overtimeDays.map(dayRow).join('') : emptyOvertimeDays()}
+      <div class="stagger-list">${overtimeDays.length ? overtimeDays.map(dayRow).join('') : emptyOvertimeDays()}</div>
     </div>
   `;
+
+  runCountUps(root, { money: (n) => formatMoney(n, profile.currency) });
+  requestAnimationFrame(() => {
+    const fill = root.querySelector('.progress-fill[data-grow-width]');
+    if (fill) fill.style.width = `${fill.dataset.growWidth}%`;
+  });
 
   root.querySelector('#er-prev').addEventListener('click', () => shiftMonth(-1, root, records, profile, navigate));
   root.querySelector('#er-next').addEventListener('click', () => shiftMonth(1, root, records, profile, navigate));

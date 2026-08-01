@@ -19,15 +19,18 @@ import { startReminderWatcher } from './services/notifications.js';
 import { initUpdateWatcher } from './components/updateBanner.js';
 import { initInstallPrompt, maybeShowInstallPrompt } from './components/installPrompt.js';
 import { maybeShowWhatsNew } from './components/whatsNewSheet.js';
+import { initRippleEffect } from './components/ripple.js';
 
 const app = document.getElementById('app');
 
 // The splash's CSS animation sequence (icon fade+scale, pulse, checkmark
-// glow, name, tagline) takes roughly this long to read as a complete,
-// unhurried moment. If the app is ready before this, we still wait out the
-// remainder — but never force the full experience beyond it "just because";
-// per the brief, an already-loaded app should feel shortened, not padded.
-const SPLASH_MIN_MS = 900;
+// glow, name, tagline) finishes fading in the tagline around 1140ms. This
+// minimum leaves a real ~650ms of calm read time after that before hiding
+// starts — 900ms cut the tagline off mid-fade on fast loads and read as a
+// flash rather than something readable, per direct feedback. Still shorter
+// than the brief's ~2s ceiling, so an already-loaded app isn't forced to
+// wait the full experience either.
+const SPLASH_MIN_MS = 1800;
 const splashStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
 
 const FULL_PAGE_ROUTES = new Set(['onboarding', 'profile-setup', 'profile-edit', 'settings', 'about']);
@@ -143,6 +146,7 @@ function init() {
 
   initUpdateWatcher();
   initInstallPrompt();
+  initRippleEffect();
 
   if (Storage.isOnboarded() && Storage.hasProfile()) {
     maybeShowWhatsNew();

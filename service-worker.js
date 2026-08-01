@@ -5,7 +5,7 @@
  * All Rights Reserved.
  */
 
-const CACHE_NAME = 'attendra-cache-v8';
+const CACHE_NAME = 'attendra-cache-v9';
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +27,8 @@ const PRECACHE_URLS = [
   './js/utils/toast.js',
   './js/utils/earnings.js',
   './js/utils/whatsNew.js',
+  './js/utils/animateNumber.js',
+  './js/utils/haptics.js',
   './js/components/bottomNav.js',
   './js/components/sheet.js',
   './js/components/attendanceEditor.js',
@@ -34,6 +36,7 @@ const PRECACHE_URLS = [
   './js/components/updateBanner.js',
   './js/components/installPrompt.js',
   './js/components/whatsNewSheet.js',
+  './js/components/ripple.js',
   './js/pages/onboarding.js',
   './js/pages/profile.js',
   './js/pages/dashboard.js',
