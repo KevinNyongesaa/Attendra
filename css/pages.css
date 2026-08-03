@@ -92,6 +92,7 @@
 }
 .search-bar input { border: none; padding: 0; background: transparent; flex: 1; }
 .search-bar svg { width: 18px; height: 18px; color: var(--ink-faint); flex-shrink: 0; }
+.list-item__sub mark { background: var(--color-primary-light); color: var(--color-primary-ink); border-radius: 3px; padding: 0 2px; font-weight: 700; }
 
 /* --- Splash --- */
 .splash {

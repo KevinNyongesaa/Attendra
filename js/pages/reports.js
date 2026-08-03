@@ -17,11 +17,10 @@ import { computeEarnings, getDailyOvertimeBreakdown, DEFAULT_MONTHLY_THRESHOLD }
 import { openSheet, closeSheet } from '../components/sheet.js';
 import { buildReportPDF, isPdfLibraryAvailable } from '../services/pdfReport.js';
 import { animateNumber, runCountUps } from '../utils/animateNumber.js';
+import { searchRecords, parseSearchQuery, highlightText } from '../utils/attendanceSearch.js';
 
 let period = 'weekly';
 let searchQuery = '';
-let filterShift = 'all';
-let filterStatus = 'all';
 
 export async function renderReports(root) {
   root.innerHTML = `
@@ -121,16 +120,10 @@ function paint(root, records) {
 
     <div class="section" style="padding-bottom:24px;">
       <div class="section__head"><h2>Search History</h2></div>
-      <div class="search-bar" style="margin:0 0 10px;">
+      <div class="search-bar" style="margin:0 0 10px;position:relative;">
         ${Icon.search}
-        <input type="text" id="rp-search" placeholder="Search notes…" value="${searchQuery}">
-      </div>
-      <div class="chip-row" style="padding:0 0 12px;">
-        ${chip('all', filterStatus, 'status', 'All')}
-        ${chip('reported', filterStatus, 'status', 'Reported')}
-        ${chip('absent', filterStatus, 'status', 'Absent')}
-        ${chip('day', filterShift, 'shift', 'Day Shift')}
-        ${chip('night', filterShift, 'shift', 'Night Shift')}
+        <input type="text" id="rp-search" placeholder="Try “Night July”, “Absent”, “10h”…" value="${searchQuery}" autocomplete="off">
+        <button type="button" class="icon-btn" id="rp-search-clear" aria-label="Clear search" style="width:26px;height:26px;flex-shrink:0;display:${searchQuery ? 'flex' : 'none'};">${Icon.x}</button>
       </div>
       <div id="rp-results">${searchResultsHTML(records)}</div>
     </div>
@@ -160,17 +153,24 @@ function paint(root, records) {
   root.querySelector('#rp-download-report').addEventListener('click', () => openDownloadReportMenu(records, profile, settings, monthlyThreshold));
 
   const resultsEl = root.querySelector('#rp-results');
-  root.querySelector('#rp-search').addEventListener('input', (e) => {
-    searchQuery = e.target.value;
+  const searchInput = root.querySelector('#rp-search');
+  const clearBtn = root.querySelector('#rp-search-clear');
+
+  function runSearch() {
     resultsEl.innerHTML = searchResultsHTML(records);
     wireResultClicks(resultsEl, root, records);
+    clearBtn.style.display = searchQuery ? 'flex' : 'none';
+  }
+
+  searchInput.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    runSearch();
   });
-  root.querySelectorAll('[data-chip]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const { chipGroup, chipValue } = btn.dataset;
-      if (chipGroup === 'status') filterStatus = chipValue; else filterShift = chipValue;
-      paint(root, records);
-    });
+  clearBtn.addEventListener('click', () => {
+    searchQuery = '';
+    searchInput.value = '';
+    runSearch();
+    searchInput.focus();
   });
   wireResultClicks(resultsEl, root, records);
 }
@@ -181,10 +181,6 @@ function wireResultClicks(resultsEl, root, records) {
   });
 }
 
-function chip(value, active, group, label) {
-  const isActive = value === active;
-  return `<button type="button" class="chip ${isActive ? 'is-active' : ''}" data-chip data-chip-group="${group}" data-chip-value="${value}">${label}</button>`;
-}
 
 function openDownloadReportMenu(records, profile, settings, monthlyThreshold) {
   const today = todayISO();
@@ -257,34 +253,32 @@ function downloadPeriodReport(kind, anchorISO, records, profile, settings, month
 }
 
 function searchResultsHTML(records) {
-  const q = searchQuery.trim().toLowerCase();
-  let filtered = records.filter((r) => {
-    if (filterStatus === 'reported' && r.reported !== true) return false;
-    if (filterStatus === 'absent' && r.reported !== false) return false;
-    if (filterShift === 'day' && r.shift !== 'day') return false;
-    if (filterShift === 'night' && r.shift !== 'night') return false;
-    if (q && !(r.notes || '').toLowerCase().includes(q) && !r.date.includes(q)) return false;
-    return true;
-  }).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30);
+  const tokens = parseSearchQuery(searchQuery);
+  const filtered = searchRecords(records, searchQuery)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, 40);
 
   if (!filtered.length) {
-    return `<div class="empty-state">${Icon.search}<h3>No matches</h3><p>Try a different search or filter.</p></div>`;
+    return `<div class="empty-state">${Icon.search}<h3>No Results Found</h3><p>Try a different date, month, shift, status, or hours — e.g. "Night July" or "Absent".</p></div>`;
   }
 
-  return filtered.map((r) => {
+  return `<div class="stagger-list">${filtered.map((r) => {
     const reported = r.reported === true;
     const bg = reported ? (r.shift === 'night' ? 'var(--color-night-light)' : 'var(--color-day-light)') : 'var(--color-danger-light)';
     const color = reported ? (r.shift === 'night' ? 'var(--color-night-ink)' : 'var(--color-day-ink)') : 'var(--color-danger-ink)';
+    const subLabel = r.notes
+      ? highlightText(r.notes, tokens)
+      : (reported ? `${r.shift === 'night' ? 'Night' : 'Day'} Shift` : 'Absent');
     return `
       <div class="list-item" data-date="${r.date}" role="button" tabindex="0">
         <div class="list-item__icon" style="background:${bg};color:${color};">${reported ? Icon.check : Icon.x}</div>
         <div>
           <div class="list-item__title">${formatDateShort(r.date)}</div>
-          <div class="list-item__sub">${r.notes || (reported ? `${r.shift === 'night' ? 'Night' : 'Day'} Shift` : 'Absent')}</div>
+          <div class="list-item__sub">${subLabel}</div>
         </div>
         <div class="list-item__meta">${reported ? formatHours(r.hoursWorked) : '—'}</div>
       </div>`;
-  }).join('');
+  }).join('')}</div>`;
 }
 
 export function computePeriod(kind, records, anchorISO, monthlyThreshold) {

@@ -9,12 +9,20 @@
 // new since you last opened this" and to show the right What's New entries.
 // It is never shown to the user — the displayed version in Settings/About
 // is set independently and intentionally stays fixed.
-export const APP_BUILD = 11;
+export const APP_BUILD = 12;
 
 // Each entry's `build` is the APP_BUILD value it shipped in. When a user's
 // last-seen build is behind APP_BUILD, every entry with build > lastSeen
 // is shown, most recent first.
 const ENTRIES = [
+  {
+    build: 12,
+    title: 'Search actually understands you now',
+    bullets: [
+      'Type "Night July", "Absent", "10h", or "2026" — Reports search now understands dates, shifts, status, and hours together, not just notes.',
+      'Matched text is highlighted, results animate in, and a clear button appears once you\u2019ve typed something.'
+    ]
+  },
   {
     build: 11,
     title: 'The app feels a lot more alive',

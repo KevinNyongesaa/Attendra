@@ -2,6 +2,18 @@
 
 All notable changes to Attendra are documented in this file. Note: starting with v1.5.0, the version shown in-app (Settings → About) is intentionally kept fixed rather than incrementing with every release — this file remains the accurate technical history.
 
+## v2.1.0 (displayed in-app as 1.2.0) — Smart universal search
+
+### Added
+Per the v1.1 enhancement brief (Feature 1), Reports' search was rebuilt from a plain notes-substring filter into a real query engine (`js/utils/attendanceSearch.js`):
+- Understands **dates, months, years, shift type, hours worked, attendance status, and notes** in a single free-text field — e.g. "July" (every July record, any year), "Night" (every night shift), "Absent", "10" or "10h" (records with ~10 hours worked), "Training" (notes containing it), "2026" (every record that year).
+- **Combines multiple tokens with AND logic** — "July 2026" narrows to that specific month+year, "Night July" to night shifts in July, "Day 10h" to day shifts with ~10 hours.
+- **Partial matching** on words — "Nig" matches Night, "Abs" matches Absent, "Jul" matches July.
+- Updates instantly while typing, remembers the query until cleared (a new (×) button inside the field clears it), animates results in as you filter, and shows a proper "No Results Found" state with a suggestion instead of a bare "no matches" message.
+- **Highlights matched note text** inline using a branded `<mark>` style instead of the browser's default yellow.
+- Replaced the old separate Status/Shift filter chips — now redundant, since typing "night" or "absent" directly does the same thing as part of one unified search, matching the brief's intent of one powerful field rather than several separate controls.
+- Verified against every example and combination given in the brief with a dedicated regression test suite (16 assertions, all passing) before wiring it into the UI.
+
 ## v2.0.0 (displayed in-app as 1.2.0) — Premium motion design
 
 ### Added
